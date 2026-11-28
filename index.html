@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>West Coast Challenge - wisselplanner</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1f1b16">
   <script>
     (() => {
       const param = new URLSearchParams(window.location.search).get("scoutTheme");
@@ -69,10 +73,13 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: "Archivo", "Segoe UI", Aptos, Calibri, sans-serif; background: var(--cp-bg); color: var(--cp-text); font-size: 14px; }
-    header { padding: 12px 28px; background: var(--cp-header-bg); color: var(--cp-header-fg); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    header { padding: 12px 16px; background: var(--cp-header-bg); color: var(--cp-header-fg); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; }
     h1 { margin: 0; font-family: "Archivo Black", "Segoe UI", sans-serif; font-weight: 400; font-size: clamp(20px, 3vw, 28px); line-height: 1.1; letter-spacing: -.02em; text-transform: uppercase; }
     header p, .eyebrow { display: none; }
-    .event-link { font-size: 12px; white-space: nowrap; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    header .header-actions button { min-width: 44px; margin: 0; }
+    #refresh-page { width: 44px; padding: 8px; font-size: 22px; line-height: 1; }
+    #gps-toggle[aria-pressed="true"] { border-color: var(--cp-success); }
     .route-strip { padding: 6px 28px; font-size: 12px; }
     .toolbar-bar { padding-top: 8px; padding-bottom: 8px; }
     #status { padding: 8px 12px; font-size: 14px; }
@@ -80,7 +87,6 @@
     p { line-height: 1.5; }
     header p { margin: 0; color: var(--cp-header-fg); max-width: 68ch; }
     .eyebrow { color: var(--cp-accent); font-family: "Oswald", "Arial Narrow", sans-serif; font-weight: 600; letter-spacing: .2em; font-size: 14px; }
-    .event-link { flex-shrink: 0; color: var(--cp-header-fg); font-family: "Oswald", "Arial Narrow", sans-serif; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; text-underline-offset: 5px; }
     .route-strip { background: var(--cp-accent); color: var(--cp-accent-fg); padding: 10px 28px; display: flex; flex-wrap: wrap; gap: 8px 28px; font-family: "Oswald", "Arial Narrow", sans-serif; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
     .muted, small { color: var(--cp-text-muted); }
     .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; padding: 20px 28px; border-bottom: 1px solid var(--cp-border); margin-bottom: 16px; }
@@ -96,6 +102,7 @@
     .option-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .maps-link { font-weight: 700; white-space: nowrap; }
     .toolbar-bar { display: flex; justify-content: space-between; gap: 12px; padding: 12px 28px; }
+    #menu-toggle { width: 44px; min-width: 44px; padding: 0; font-size: 22px; line-height: 1; }
     .toolbar[hidden] { display: none; }
     #timeline-dialog, #legend-dialog { max-width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; color: var(--cp-text); }
     #timeline-dialog { padding: 12px 14px; }
@@ -185,7 +192,7 @@
     footer { padding: 24px 28px; font-size: 12px; line-height: 1.7; color: var(--cp-header-fg); background: var(--cp-header-bg); }
     footer a { color: var(--cp-accent); text-underline-offset: 3px; }
     html[data-view="mobile"] body { max-width: 480px; margin: 0 auto; box-shadow: 0 0 0 1px var(--cp-border); } html[data-view="mobile"] main { grid-template-columns: 1fr; } html[data-view="mobile"] #map { height: 55vh; min-height: 320px; } html[data-view="mobile"] header, html[data-view="mobile"] .route-strip, html[data-view="mobile"] .toolbar, html[data-view="mobile"] main { padding-left: 16px; padding-right: 16px; } html[data-view="mobile"] #status { margin-left: 16px; margin-right: 16px; } html[data-view="mobile"] .toolbar-bar { padding-left: 16px; padding-right: 16px; }
-    html[data-view="mobile"] header { flex-direction: row; gap: 12px; padding-top: 10px; padding-bottom: 10px; } html[data-view="mobile"] h1 { font-size: 20px; } html[data-view="mobile"] .event-link { font-size: 11px; } html[data-view="mobile"] .route-strip { display: none; }
+    html[data-view="mobile"] header { flex-direction: row; gap: 12px; padding-top: 10px; padding-bottom: 10px; } html[data-view="mobile"] h1 { font-size: 20px; } html[data-view="mobile"] .route-strip { display: none; }
     html[data-view="desktop"] .route-strip { padding-top: 6px; padding-bottom: 6px; font-size: 12px; }
   </style>
   <style id="embedded-fonts">/* Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
@@ -1144,11 +1151,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <h1>West Coast Challenge</h1>
       <p>Persoonlijke wisselplanner. Kies je terugkeeropgang en vind elkaar weer op het strand.</p>
     </div>
-    <a class="event-link" href="https://www.westcoastchallenge.nl/" target="_blank" rel="noopener">Naar de evenementwebsite</a>
+    <div class="header-actions">
+      <button id="refresh-page" type="button" aria-label="Pagina vernieuwen" title="Pagina vernieuwen">&#8635;</button>
+      <button id="gps-toggle" type="button" aria-pressed="false" title="Start live GPS volgen">GPS</button>
+    </div>
   </header>
   <div class="route-strip"><span>Hoek van Holland - Den Helder</span><span>Beurten 4-11 km / standaard 5 km</span><span>Een loper / een fietser / samen verder</span></div>
   <div class="toolbar-bar">
-    <button id="menu-toggle" aria-expanded="false" aria-controls="menu-panel" aria-label="Menu">&#9776; Menu</button>
+    <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-panel" aria-label="Menu" title="Menu">&#9776;</button>
     <button id="random-position" class="primary">Simuleer willekeurige positie</button>
   </div>
   <div class="toolbar" id="menu-panel" hidden>
@@ -1221,7 +1231,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <p id="bike-remaining" aria-live="polite"></p>
         <p id="runner-agreement"></p>
         <button id="show-meeting" disabled>Toon ontmoetingsplek</button>
-        <a id="bike-navigation" class="action-link" target="_blank" rel="noopener" hidden>Fietsnavigatie (Google Maps)</a>
+        <a id="bike-navigation" class="action-link" target="_blank" rel="noopener" title="Opent de Google Maps-app als beschikbaar, anders de webversie." hidden>Fietsnavigatie (Google Maps)</a>
         <button id="share-meeting" hidden>Deel met de loper</button>
         <details id="share-message-label" hidden><summary>Bericht voor de loper bekijken</summary><label>Bericht voor de loper<textarea id="share-message" readonly></textarea></label></details>
         <details class="info-note"><summary aria-label="Uitleg over fietsafstand en navigatie">i</summary><p><small>Fietsafstand hier is hemelsbreed, niet over wegen. Google Maps berekent de fietsroute; controleer dat deze niet over het slechte strand gaat. De demo simuleert alleen positie langs de GPX, geen inlandse fietsroute of live loperpositie.</small></p></details>
@@ -1232,12 +1242,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <p id="position-summary" aria-live="polite">Nog geen positie gekozen.</p>
         <p id="nearest-place" aria-live="polite"></p>
         <p id="demo-access" class="muted"></p>
-        <button id="show-options" disabled>Opties rond +5 km</button>
+        <button id="show-options" disabled>Opties voor volgende wissel</button>
         <ol id="options-list" class="options-list" hidden></ol>
         <div id="position-conditions" aria-live="polite"></div>
         <p id="next-switch"></p>
         <p id="current-leg" class="muted"></p>
-        <details class="info-note"><summary aria-label="Uitleg over de positiesimulatie">i</summary><p><small>Dit is een simulatie, geen telefoon-GPS. Zonder lopende beurt volgt de voortgang de geplande wissels. Later kan telefoonlocatie dezelfde positie bijwerken; daarvoor zijn toestemming en HTTPS nodig.</small></p></details>
+        <details class="info-note"><summary aria-label="Uitleg over positie en GPS">i</summary><p><small>De GPS-knop volgt de telefoonlocatie zolang GPS aanstaat en projecteert die op de GPX-route. Locatietoestemming en HTTPS zijn vereist. De GPS-positie wordt niet gedeeld; de knop Simuleer willekeurige positie blijft beschikbaar voor testgebruik.</small></p></details>
       </section>
       <section class="card">
         <h2 id="selection">Wissel 1</h2>
@@ -1367,6 +1377,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         const leg = meters - previous;
         if (!Number.isFinite(meters) || leg < 4000 || leg > 11000) throw new Error("Een wisselbeurt moet tussen 4 en 11 km liggen.");
         if (route.total - meters < 4000) throw new Error("Na deze wissel blijft minder dan 4 km tot de finish over.");
+      }
+      function projectGps(route, point, accuracy) {
+        if (!Number.isFinite(accuracy) || accuracy < 0) throw new Error("GPS-nauwkeurigheid is ongeldig.");
+        const projected = project(route, point);
+        const maxGap = Math.max(150, Math.min(500, accuracy * 2));
+        if (projected.gap > maxGap) throw new Error("GPS-positie ligt " + Math.round(projected.gap) + " m van de GPX-route.");
+        return projected;
       }
       function nextTarget(route, previous, interval) {
         const remaining = route.total - previous;
@@ -1572,7 +1589,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           accessToBeach: distance(ride.meeting.accessPoint, pointAt(route, ride.meeting.meters))
         };
       }
-      return { distance, prepare, pointAt, project, validateSwitch, switches, progress, eventStart, arrivalTime, solarTimes, lightAt, tideAt, nearestPlace, nextTarget, validateRide, meetingDistances, initialPoints, sampleAccessPosition };
+      return { distance, prepare, pointAt, project, projectGps, validateSwitch, switches, progress, eventStart, arrivalTime, solarTimes, lightAt, tideAt, nearestPlace, nextTarget, validateRide, meetingDistances, initialPoints, sampleAccessPosition };
     })();
   </script>
   <script>
@@ -1604,7 +1621,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       { title: "Camperduin/Hondsbossche Zeewering · mul zand", from: [52.715, 4.637], to: [52.75, 4.65], source: "officieel", note: "Fietsen is hier vaak onbegonnen werk, ongeacht het getij." },
       { title: "Petten–Julianadorp · zacht zand en vloedrisico", from: [52.765, 4.66], to: [52.89, 4.73], source: "clinic", note: "De clinic noemt na Petten mulle stukken, wind, vermoeidheid en opnieuw opkomend water. Geen vaste voorspelling." }
     ];
-    let route, places, demoAccesses, plan = [], overrides = {}, selected = 1, map, routeLayer, initialLayer, switchLayer, accessLayer, positionLayer, meetingLayer, insightLayer, hazards = { segments: [] }, positionMeters = null, positionAccess = null, ride = null, request, manual = false;
+    let route, places, demoAccesses, plan = [], overrides = {}, selected = 1, map, routeLayer, initialLayer, switchLayer, accessLayer, positionLayer, meetingLayer, insightLayer, hazards = { segments: [] }, positionMeters = null, positionAccess = null, positionSource = null, positionAccuracy = null, gpsWatchId = null, ride = null, request, manual = false;
     const storageKey = () => "wcc-plan:" + JSON.stringify([route.name, route.points.length, route.points[0], route.points.at(-1), route.total]);
     function status(text, error = false) { $("status").textContent = text; $("status").classList.toggle("error", error); }
     function raceSchedule() {
@@ -1795,7 +1812,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       const hits = hazards.segments
         .filter(({ start, end }) => end.meters > from && start.meters < from + 11000)
         .sort((a, b) => a.start.meters - b.start.meters);
-      const within5 = hits.filter(({ start }) => start.meters < from + 5000);
+      const within5 = hits.filter(({ start }) => start.meters < from + Number($("interval").value) * 1000);
       const tide = core.tideAt($("race-date").value, passageTime(from + 2500, schedule));
       const high = Boolean(tide?.aboveMidpoint);
       const official = within5.find(({ segment }) => segment.source === "officieel");
@@ -1926,7 +1943,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       const expected = schedule ? passageTime(state.meters, schedule) : null;
       const timing = expected ? " Verwachte passage rond " + formatClock(expected) + " (" +
         (core.lightAt(state.point, expected).dark ? "donker" : "daglicht") + ")." : "";
-      $("position-summary").textContent = "Simulatie: we zijn op route-km " + km(state.meters) + ". Nog " +
+      const source = positionSource === "gps" ? "Live GPS" : "Simulatie";
+      const accuracy = positionSource === "gps" ? " (±" + rounded(positionAccuracy) + " m)" : "";
+      $("position-summary").textContent = source + ": we zijn op route-km " + km(state.meters) + accuracy + ". Nog " +
         km(state.remainingFinish) + " km tot de finish." + timing;
       $("nearest-place").textContent = "Dichtstbijzijnde plaats: " + nearest.name + " (ongeveer " + km(nearest.meters) + " km hemelsbreed).";
       $("demo-access").textContent = positionAccess
@@ -1936,28 +1955,70 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         ? "Nog " + km(state.remaining) + " km tot de wissel op " + mapKm(state.next.meters) + " vanaf de start."
         : "Laatste beurt: nog " + km(state.remaining) + " km tot de finish.";
       $("current-leg").textContent = ride
-        ? "Simulatie: " + km(positionMeters - ride.startMeters) + " km langs de GPX sinds de afgesproken start van deze beurt. Geen gereden fietsafstand."
+        ? source + ": " + km(positionMeters - ride.startMeters) + " km langs de GPX sinds de afgesproken start van deze beurt. Geen gereden fietsafstand."
         : "Huidige beurt: " + km(state.legCovered) + " km sinds de vorige geplande wissel (of start). Minimum 4 km, maximum 11 km.";
       if (map) L.marker(state.point, { icon: L.divIcon({ className: "position-icon", html: "Wij", iconSize: [32, 32], iconAnchor: [16, 16] }) })
-        .bindTooltip(element("span", "Gesimuleerde positie · " + km(state.meters) + " km · nabij " + nearest.name +
+        .bindTooltip(element("span", (positionSource === "gps" ? "Live GPS" : "Gesimuleerde positie") + " · " + km(state.meters) + " km · nabij " + nearest.name +
           (expected ? " · verwacht " + formatClock(expected) : ""))).addTo(positionLayer);
       if (map && positionAccess) {
         const color = getComputedStyle(document.documentElement).getPropertyValue("--cp-success").trim();
         L.circleMarker(positionAccess.point, { color, radius: 7 }).bindTooltip(element("span", positionAccess.name + " (demo)")).addTo(positionLayer);
       }
     }
-    function updatePosition(meters, access = null) {
+    function updatePosition(meters, access = null, source = "demo", accuracy = null) {
       const schedule = raceSchedule();
       const state = core.progress(route, plan, meters);
       positionMeters = state.meters;
       positionAccess = access;
+      positionSource = source;
+      positionAccuracy = source === "gps" ? accuracy : null;
       cancelSearch();
       if (!ride && state.next) selected = state.next.index;
       render();
       if (map) map.setView(state.point, 15);
       const expected = passageTime(state.meters, schedule);
-      status((access ? "Demo-positie bij " + access.name : "Willekeurige positie") + " op route-km " +
-        km(state.meters) + "; passage verwacht rond " + formatClock(expected) + ". Dit is een simulatie, geen GPS-meting.");
+      const label = source === "gps" ? "Live GPS-positie (±" + rounded(accuracy) + " m)" :
+        access ? "Demo-positie bij " + access.name : "Willekeurige positie";
+      status(label + " op route-km " + km(state.meters) + "; passage verwacht rond " + formatClock(expected) +
+        (source === "gps" ? "." : ". Dit is een simulatie, geen GPS-meting."));
+    }
+    function stopGps() {
+      if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+      $("gps-toggle").textContent = "GPS";
+      $("gps-toggle").setAttribute("aria-pressed", "false");
+      $("gps-toggle").title = "Start live GPS volgen";
+    }
+    function startGps() {
+      if (!navigator.geolocation) { status("GPS wordt niet ondersteund door deze browser.", true); return; }
+      if (!window.isSecureContext) { status("GPS werkt alleen via een beveiligde HTTPS-verbinding.", true); return; }
+      $("gps-toggle").textContent = "Stop GPS";
+      $("gps-toggle").setAttribute("aria-pressed", "true");
+      $("gps-toggle").title = "Stop live GPS volgen";
+      status("GPS gestart. Wachten op een nauwkeurige locatie; geef toestemming als daarom wordt gevraagd.");
+      try {
+        gpsWatchId = navigator.geolocation.watchPosition(position => {
+          if (gpsWatchId === null) return;
+          const { latitude, longitude, accuracy } = position.coords;
+          try {
+            const projected = core.projectGps(route, [latitude, longitude], accuracy);
+            updatePosition(projected.meters, null, "gps", accuracy);
+          } catch (error) {
+            status("GPS-positie niet gebruikt: " + error.message + " Blijf GPS volgen of controleer de route.", true);
+          }
+        }, error => {
+          if (gpsWatchId === null) return;
+          const message = error.code === 1 ? "Locatietoestemming geweigerd. Sta locatie toe in de browserinstellingen." :
+            error.code === 2 ? "De telefoon kon geen GPS-locatie bepalen." :
+              error.code === 3 ? "GPS ophalen duurde te lang. Probeer opnieuw." :
+                "GPS mislukt: " + error.message;
+          stopGps();
+          status(message, true);
+        }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+      } catch (error) {
+        stopGps();
+        status("GPS starten mislukt: " + error.message, true);
+      }
     }
     function render() {
       plan = core.switches(route, Number($("interval").value) * 1000, overrides);
@@ -2001,7 +2062,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     function load(data) {
       const next = core.prepare(data);
       core.switches(next, 5000);
-      cancelSearch(); route = next; overrides = {}; selected = 1; positionMeters = null; positionAccess = null; ride = null;
+      cancelSearch(); route = next; overrides = {}; selected = 1; positionMeters = null; positionAccess = null; positionSource = null; positionAccuracy = null; ride = null;
       $("interval").value = 5;
       let warning = "";
       try {
@@ -2163,6 +2224,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     $("radius").onchange = cancelSearch;
     $("search").onclick = search;
     function simulate() {
+      if (gpsWatchId !== null) stopGps();
       const previous = positionMeters;
       const pool = demoAccesses.filter(access => previous === null || Math.abs(core.project(route, access.point).meters - previous) > 1500);
       try {
@@ -2178,7 +2240,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     $("dialog-simulate").onclick = event => { event.preventDefault(); simulate(); };
     function showOptions(list = $("options-list")) {
       list.replaceChildren(); list.hidden = false;
-      const from = positionMeters, target = from + 5000;
+      const from = positionMeters, goal = Number($("interval").value) * 1000, label = km(goal);
       const options = [];
       for (const access of demoAccesses) {
         const projection = core.project(route, access.point);
@@ -2187,7 +2249,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         if (ahead < 4000 || ahead > 11000 || route.total - projection.meters < 4000 && route.total - projection.meters > 0) continue;
         options.push({ ...access, projection, ahead });
       }
-      options.sort((a, b) => Math.abs(a.ahead - 5000) - Math.abs(b.ahead - 5000));
+      options.sort((a, b) => Math.abs(a.ahead - goal) - Math.abs(b.ahead - goal));
       // Houd per ~1 km maar één opgang over; de dichtst bij 5 km wint.
       const spread = [];
       for (const option of options) if (spread.every((kept) => Math.abs(kept.ahead - option.ahead) >= 1000)) spread.push(option);
@@ -2195,16 +2257,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       const shown = options.slice(0, 6).sort((a, b) => a.ahead - b.ahead);
       if (!shown.length) { list.append(element("li", "Geen bekende strandopgang tussen 4 en 11 km verderop in de ingebouwde data.")); return; }
       const best = options[0];
-      const near = Math.abs(best.ahead - 5000) <= 500;
+      const near = Math.abs(best.ahead - goal) <= 500;
       const head = element("li", near
-        ? "Rond 5 km zit een opgang (+" + km(best.ahead) + " km). Bevestig die bij voorkeur."
-        : "Geen opgang rond 5 km. Dichtstbij is er een " + (best.ahead < 5000 ? "eerdere" : "latere") + " (+" + km(best.ahead) + " km).");
+        ? "Rond " + label + " km zit een opgang (+" + km(best.ahead) + " km). Bevestig die bij voorkeur."
+        : "Geen opgang rond " + label + " km. Dichtstbij is er een " + (best.ahead < goal ? "eerdere" : "latere") + " (+" + km(best.ahead) + " km).");
       head.className = "options-head"; list.append(head);
       for (const option of shown) {
         const place = core.nearestPlace(option.point, places).name;
         const li = element("li"); if (option === best) li.className = "best";
         const text = element("span", "+" + km(option.ahead) + " km · " + place);
-        const where = option === best ? (near ? "Rond 5 km · " : "Dichtst bij 5 km · ") : option.ahead < 5000 ? "Net ervoor · " : "Net erna · ";
+        const where = option === best ? (near ? "Rond " + label + " km · " : "Dichtst bij " + label + " km · ") : option.ahead < goal ? "Net ervoor · " : "Net erna · ";
         text.append(element("small", where + "route-km " + km(option.projection.meters) + " · " + option.name));
         const pick = element("button", option === best ? "Bevestig" : "Kies");
         const origin = core.pointAt(route, from);
@@ -2212,6 +2274,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         maps.href = "https://www.google.com/maps/dir/?api=1&travelmode=bicycling&origin=" + origin[0].toFixed(6) + "," + origin[1].toFixed(6) +
           "&destination=" + option.point[0].toFixed(6) + "," + option.point[1].toFixed(6);
         maps.target = "_blank"; maps.rel = "noopener"; maps.className = "maps-link";
+        maps.title = "Opent de Google Maps-app als beschikbaar, anders de webversie.";
         if (option === best) pick.className = "primary";
         pick.onclick = () => {
           const before = ride;
@@ -2254,6 +2317,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
     };
     $("show-position").onclick = () => map?.setView(core.pointAt(route, positionMeters), 15);
+    $("refresh-page").onclick = () => window.location.reload();
+    $("gps-toggle").onclick = () => {
+      if (gpsWatchId === null) startGps();
+      else { stopGps(); status("Live GPS gestopt."); }
+    };
     for (const id of ["race-date", "race-time", "race-speed"]) {
       $(id).onchange = () => { render(); save(); };
     }
@@ -2261,6 +2329,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     $("menu-toggle").onclick = () => {
       const open = $("menu-panel").hidden;
       $("menu-panel").hidden = !open; $("menu-toggle").setAttribute("aria-expanded", String(open));
+      $("menu-toggle").setAttribute("aria-label", open ? "Menu sluiten" : "Menu openen");
+      $("menu-toggle").title = open ? "Menu sluiten" : "Menu openen";
       if (map) setTimeout(() => map.invalidateSize(), 0);
     };
     $("open-timeline").onclick = () => $("timeline-dialog").showModal();

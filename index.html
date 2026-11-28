@@ -106,6 +106,8 @@
     #menu-toggle { width: 44px; min-width: 44px; padding: 0; font-size: 22px; line-height: 1; }
     .toolbar[hidden] { display: none; }
     .menu-sections { flex: 1 1 100%; display: grid; gap: 12px; }
+    .guide-nav { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+    .guide-nav button { width: auto; min-width: 44px; }
     #timeline-dialog, #legend-dialog { max-width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; color: var(--cp-text); }
     #timeline-dialog { padding: 12px 14px; }
     #timeline-dialog h2 { margin: 0 0 4px; font-size: 1.3rem; }
@@ -1171,6 +1173,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <a class="action-link" href="wedstrijdgids.html">Wedstrijdgids</a>
     <button id="view-toggle" aria-pressed="true">    Weergave: mobiel</button>
     <div class="menu-sections">
+      <section class="card">
+        <h2>Strand vooruit</h2>
+        <div class="guide-nav"><button id="guide-prev" aria-label="Vorig stuk">◀</button><strong id="guide-title">-</strong><button id="guide-next" aria-label="Volgend stuk">▶</button></div>
+        <p id="guide-text" class="muted"></p>
+      </section>
       <section class="card">
         <h2>Waar zijn we?</h2>
         <button id="show-position" disabled>Toon onze positie</button>
@@ -2322,6 +2329,40 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       $("menu-toggle").title = open ? "Menu sluiten" : "Menu openen";
       if (map) setTimeout(() => map.invalidateSize(), 0);
     };
+    let guideIndex = 0, guideLayer;
+    const guideSections = () => {
+      const out = [], bad = [...hazards.segments].sort((a, b) => a.start.meters - b.start.meters);
+      let cursor = 0;
+      const good = to => { if (to - cursor > 100) out.push({ from: cursor, to, good: true, title: "Goed te doen", note: "Geen bekende strandproblemen; blijf het advies ter plekke volgen." }); };
+      for (const { segment, start, end } of bad) {
+        good(start.meters);
+        out.push({ from: start.meters, to: end.meters, good: false, title: segment.title, note: segment.note, official: segment.source === "officieel" });
+        cursor = Math.max(cursor, end.meters);
+      }
+      good(route.total);
+      return out;
+    };
+    const showGuide = step => {
+      const list = guideSections();
+      if (!list.length) return;
+      guideIndex = (guideIndex + step + list.length) % list.length;
+      const s = list[guideIndex], style = getComputedStyle(document.documentElement);
+      $("guide-title").textContent = (guideIndex + 1) + "/" + list.length + " · km " + km(s.from) + "–" + km(s.to);
+      $("guide-text").textContent = s.title + ". " + s.note;
+      if (!map) return;
+      guideLayer?.remove();
+      guideLayer = L.layerGroup().addTo(map);
+      for (const x of list) {
+        const pts = [];
+        for (let m = x.from; m < x.to; m += 150) pts.push(core.pointAt(route, m));
+        pts.push(core.pointAt(route, x.to));
+        const color = style.getPropertyValue(x.good ? "--cp-success" : x.official ? "--cp-danger" : "--cp-warning").trim();
+        L.polyline(pts, { color, weight: x === s ? 9 : 4, opacity: x === s ? 0.95 : 0.55 }).addTo(guideLayer);
+      }
+      map.fitBounds(L.latLngBounds(core.pointAt(route, s.from), core.pointAt(route, s.to)), { padding: [32, 32], maxZoom: 15 });
+    };
+    $("guide-prev").onclick = () => showGuide(-1);
+    $("guide-next").onclick = () => showGuide(1);
     $("open-timeline").onclick = () => $("timeline-dialog").showModal();
     $("open-legend").onclick = () => $("legend-dialog").showModal();
     $("timeline-dialog").addEventListener("close", () => { render(); save(); });

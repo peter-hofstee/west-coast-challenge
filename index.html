@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>West Coast Challenge - wisselplanner</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+  <link rel="icon" href="icon-192.png?v=2" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icon-192.png?v=2">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1f1b16">
   <script>
@@ -1158,9 +1159,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
   </header>
   <div class="route-strip"><span>Hoek van Holland - Den Helder</span><span>Beurten 4-11 km / standaard 5 km</span><span>Een loper / een fietser / samen verder</span></div>
-  <div class="toolbar-bar">
-    <button id="random-position" class="primary">Simuleer willekeurige positie</button>
-  </div>
   <div class="toolbar" id="menu-panel" hidden>
     <button id="open-timeline">Tijden &amp; omstandigheden</button>
     <label class="file-button" hidden>Andere GPX laden<input id="file" type="file" accept=".gpx,application/gpx+xml" hidden></label>
@@ -2225,10 +2223,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         if (map) map.setView(core.pointAt(route, sample.meters), 14);
       } catch (error) { status("Simuleren lukt niet: " + error.message, true); }
     }
-    $("random-position").onclick = () => {
-      simulate();
-      if (typeof $("timeline-dialog").showModal === "function" && !$("timeline-dialog").open) $("timeline-dialog").showModal();
-    };
     $("dialog-simulate").onclick = event => { event.preventDefault(); simulate(); };
     function showOptions(list = $("options-list")) {
       list.replaceChildren(); list.hidden = false;

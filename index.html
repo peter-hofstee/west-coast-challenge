@@ -105,6 +105,7 @@
     .toolbar-bar { display: flex; justify-content: space-between; gap: 12px; padding: 12px 28px; }
     #menu-toggle { width: 44px; min-width: 44px; padding: 0; font-size: 22px; line-height: 1; }
     .toolbar[hidden] { display: none; }
+    .menu-sections { flex: 1 1 100%; display: grid; gap: 12px; }
     #timeline-dialog, #legend-dialog { max-width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; color: var(--cp-text); }
     #timeline-dialog { padding: 12px 14px; }
     #timeline-dialog h2 { margin: 0 0 4px; font-size: 1.3rem; }
@@ -1169,6 +1170,37 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <button id="export">Wisselplan downloaden</button>
     <a class="action-link" href="wedstrijdgids.html">Wedstrijdgids</a>
     <button id="view-toggle" aria-pressed="true">    Weergave: mobiel</button>
+    <div class="menu-sections">
+      <section class="card">
+        <h2>Waar zijn we?</h2>
+        <button id="show-position" disabled>Toon onze positie</button>
+        <p id="position-summary" aria-live="polite">Nog geen positie gekozen.</p>
+        <p id="nearest-place" aria-live="polite"></p>
+        <p id="demo-access" class="muted"></p>
+        <button id="show-options" disabled>Opties voor volgende wissel</button>
+        <ol id="options-list" class="options-list" hidden></ol>
+        <div id="position-conditions" aria-live="polite"></div>
+        <p id="next-switch"></p>
+        <p id="current-leg" class="muted"></p>
+        <details class="info-note"><summary aria-label="Uitleg over positie en GPS">i</summary><p><small>De GPS-knop volgt de telefoonlocatie zolang GPS aanstaat en projecteert die op de GPX-route. Locatietoestemming en HTTPS zijn vereist. De GPS-positie wordt niet gedeeld; het icoon ↻ kiest een nieuwe willekeurige positie voor testgebruik.</small></p></details>
+      </section>
+      <section class="card">
+        <h2 id="selection">Wissel 1</h2>
+        <p id="chosen" class="muted"></p>
+        <label>Naam van de gekozen plek (optioneel)<input id="meeting-name" type="text" placeholder="Bijvoorbeeld strandopgang met nummer of paviljoen"></label>
+        <button id="search" class="primary">Zoek mogelijke strandopgangen</button>
+        <button id="manual">Kies wissel op kaart</button>
+        <details class="info-note"><summary aria-label="Uitleg over zoeken en kaartgegevens">i</summary><p><small>Deze knop verstuurt de zoeklocatie naar de openbare Overpass API. Kaarttegels komen van OpenStreetMap; GPX-upload wordt lokaal verwerkt.</small></p><p><small><strong>Geen bevestigde toegangen:</strong> OSM kan onvolledig zijn. Ook gewone wandelpaden worden getoond. Controleer strandverbinding, afsluitingen en fietsregels zelf. Afstanden tot paden zijn hemelsbreed, geen berekende aanlooproute.</small></p></details>
+        <div id="candidates"></div>
+      </section>
+      <details class="card">
+        <summary>Hele wisselplan</summary>
+        <h2 id="route-name">Jullie route</h2>
+        <div class="summary"><div><strong id="distance">-</strong><small>kilometer volgens GPX</small></div><div><strong id="count">-</strong><small>wissels, zonder finish</small></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Vanaf start</th><th>Locatie</th><th>Etappe</th></tr></thead><tbody id="switches"></tbody></table></div>
+        <p id="finish" class="muted"></p>
+      </details>
+    </div>
   </div>
   <p id="status" role="status" aria-live="polite">Route laden...</p>
   <main>
@@ -1233,36 +1265,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <button id="share-meeting" hidden>Deel met de loper</button>
         <details id="share-message-label" hidden><summary>Bericht voor de loper bekijken</summary><label>Bericht voor de loper<textarea id="share-message" readonly></textarea></label></details>
         <details class="info-note"><summary aria-label="Uitleg over fietsafstand en navigatie">i</summary><p><small>Fietsafstand hier is hemelsbreed, niet over wegen. Google Maps berekent de fietsroute; controleer dat deze niet over het slechte strand gaat. De demo simuleert alleen positie langs de GPX, geen inlandse fietsroute of live loperpositie.</small></p></details>
-      </section>
-      <section class="card">
-        <h2>Waar zijn we?</h2>
-        <button id="show-position" disabled>Toon onze positie</button>
-        <p id="position-summary" aria-live="polite">Nog geen positie gekozen.</p>
-        <p id="nearest-place" aria-live="polite"></p>
-        <p id="demo-access" class="muted"></p>
-        <button id="show-options" disabled>Opties voor volgende wissel</button>
-        <ol id="options-list" class="options-list" hidden></ol>
-        <div id="position-conditions" aria-live="polite"></div>
-        <p id="next-switch"></p>
-        <p id="current-leg" class="muted"></p>
-        <details class="info-note"><summary aria-label="Uitleg over positie en GPS">i</summary><p><small>De GPS-knop volgt de telefoonlocatie zolang GPS aanstaat en projecteert die op de GPX-route. Locatietoestemming en HTTPS zijn vereist. De GPS-positie wordt niet gedeeld; de knop Simuleer willekeurige positie blijft beschikbaar voor testgebruik.</small></p></details>
-      </section>
-      <section class="card">
-        <h2 id="selection">Wissel 1</h2>
-        <p id="chosen" class="muted"></p>
-        <label>Naam van de gekozen plek (optioneel)<input id="meeting-name" type="text" placeholder="Bijvoorbeeld strandopgang met nummer of paviljoen"></label>
-        <button id="search" class="primary">Zoek mogelijke strandopgangen</button>
-        <button id="manual">Kies wissel op kaart</button>
-        <details class="info-note"><summary aria-label="Uitleg over zoeken en kaartgegevens">i</summary><p><small>Deze knop verstuurt de zoeklocatie naar de openbare Overpass API. Kaarttegels komen van OpenStreetMap; GPX-upload wordt lokaal verwerkt.</small></p><p><small><strong>Geen bevestigde toegangen:</strong> OSM kan onvolledig zijn. Ook gewone wandelpaden worden getoond. Controleer strandverbinding, afsluitingen en fietsregels zelf. Afstanden tot paden zijn hemelsbreed, geen berekende aanlooproute.</small></p></details>
-        <div id="candidates"></div>
-      </section>
-      <details class="card">
-        <summary>Hele wisselplan</summary>
-        <h2 id="route-name">Jullie route</h2>
-        <div class="summary"><div><strong id="distance">-</strong><small>kilometer volgens GPX</small></div><div><strong id="count">-</strong><small>wissels, zonder finish</small></div></div>
-        <div class="table-wrap"><table><thead><tr><th>Vanaf start</th><th>Locatie</th><th>Etappe</th></tr></thead><tbody id="switches"></tbody></table></div>
-        <p id="finish" class="muted"></p>
-      </details>
+    </section>
     </aside>
   </main>
   <footer>

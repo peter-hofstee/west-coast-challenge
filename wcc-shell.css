@@ -70,8 +70,20 @@ header h1 { margin-inline-end: auto; min-width: 0; }
 .leaflet-control-layers-toggle svg { width: 24px; height: 24px; }
 .leaflet-control-layers label { display: flex; align-items: center; min-height: 44px; gap: 8px; }
 .leaflet-control-layers input[type="radio"] { width: 18px; height: 18px; min-height: 18px; margin: 0; }
+.leaflet-container .leaflet-tooltip { width: max-content; max-width: min(220px, calc((100vw - 64px) / 2)); padding: 6px 8px; white-space: normal; overflow-wrap: anywhere; text-align: left; font: 13px/1.4 "Segoe UI", Aptos, Calibri, sans-serif; background: var(--cp-surface); color: var(--cp-text); border-color: var(--cp-border); }
+.leaflet-tooltip-top::before { border-top-color: var(--cp-surface); }
+.leaflet-tooltip-bottom::before { border-bottom-color: var(--cp-surface); }
+.leaflet-tooltip-left::before { border-left-color: var(--cp-surface); }
+.leaflet-tooltip-right::before { border-right-color: var(--cp-surface); }
+.leaflet-container .wcc-position-label { font-weight: 700; white-space: nowrap; text-align: left; }
+.wcc-position-marker { background: none; border: 0; }
+.wcc-position-pin { display: grid; place-items: center; width: 42px; height: 42px; border: 3px solid var(--cp-accent); border-radius: 50%; background: var(--cp-header-bg); color: var(--cp-header-fg); box-shadow: 0 0 0 5px var(--cp-accent-soft); }
+.wcc-position-pin svg { width: 26px; height: 26px; }
+.wcc-endpoint-pin { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--cp-text); border-radius: 50%; background: var(--cp-accent); color: var(--cp-accent-fg); font: 700 14px "Segoe UI", sans-serif; }
+.map-endpoint-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 6px 12px; font-size: 12px; color: var(--cp-text-muted); }
 html[data-wcc-app="wisselplanner"][data-view="mobile"] main { margin: 12px auto; padding: 0 12px; gap: 12px; }
-html[data-wcc-app="wisselplanner"][data-view="mobile"] #map { height: 32vh; min-height: 220px; max-height: 320px; }
+html[data-wcc-app="strandadvies"] #map,
+html[data-wcc-app="wisselplanner"][data-view="mobile"] #map { height: clamp(260px, calc(100vh - 320px), 760px); height: clamp(260px, calc(100dvh - 320px), 760px); min-height: 260px; max-height: none; }
 html[data-wcc-app="wisselplanner"] .participant-panel { border-radius: 0; padding: 12px; gap: 8px; }
 html[data-wcc-app="wisselplanner"] .participant-panel h2 { font: 400 20px/1.2 "Oswald", "Segoe UI", sans-serif; text-transform: uppercase; }
 html[data-wcc-app="wisselplanner"] .participant-actions button { border-radius: 0; min-height: 44px; font: 600 14px "Oswald", "Segoe UI", sans-serif; text-transform: uppercase; }
@@ -82,3 +94,16 @@ html[data-wcc-app="wisselplanner"] #menu-panel .settings { display: flex; flex-w
 html[data-wcc-app="wisselplanner"] #menu-panel .settings label { flex: 1 1 120px; }
 html[data-wcc-app="wisselplanner"] #menu-panel .settings input { max-width: 100%; }
 #menu-dialog #refresh-page { width: auto; font: 600 14px "Oswald", "Segoe UI", sans-serif; }
+#menu-dialog, #settings-dialog { padding: 8px 12px; }
+#menu-dialog .dialog-header h2, #settings-dialog .dialog-header h2 { font-size: 18px; }
+#menu-dialog .wcc-nav, #settings-dialog .wcc-nav { gap: 4px; margin: 4px 0; }
+#menu-dialog button, #menu-dialog .action-link, #settings-dialog button { padding: 6px 8px; font-size: 13px; }
+#menu-dialog details, #settings-dialog details { margin: 0; }
+#menu-dialog details > summary, #settings-dialog details > summary { min-height: 36px; padding: 6px 0; font-size: 13px; }
+#menu-dialog p, #settings-dialog p { margin: 4px 0; font-size: 12px; }
+#menu-dialog p:empty, #settings-dialog p:empty { display: none; }
+html[data-wcc-app="wisselplanner"] #menu-panel { display: grid; gap: 0; }
+html[data-wcc-app="wisselplanner"] #menu-panel .menu-sections { gap: 0; }
+html[data-wcc-app="wisselplanner"] #menu-panel .card { border: 0; padding: 0; margin: 0; }
+.finish-estimate { font-size: 11px; font-weight: 400; color: var(--cp-text-muted); white-space: nowrap; }
+.map-endpoint-key .finish-estimate { margin-left: auto; }

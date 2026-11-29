@@ -119,6 +119,7 @@ globalThis.WccShell = (() => {
     document.documentElement.dataset.wccApp = id;
     menu = document.getElementById(menuId);
     const toggle = document.getElementById(toggleId);
+    toggle.hidden = true;
     const title = document.querySelector("header h1");
     title.textContent = "WCC - " + apps[id].name; title.tabIndex = -1;
     toggle.setAttribute("aria-label", "Menu"); toggle.title = "Menu";
@@ -200,5 +201,21 @@ globalThis.WccShell = (() => {
       control.collapse();
     });
   }
-  return { init, home, addMapLayers, destination };
+  function positionMarker(point, description) {
+    const pin = document.createElement("div");
+    pin.className = "wcc-position-pin";
+    pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2" fill="currentColor"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path></svg>';
+    const popup = document.createElement("span");
+    popup.textContent = description;
+    return L.marker(point, {
+      icon: L.divIcon({ html: pin, className: "wcc-position-marker", iconSize: [42, 42], iconAnchor: [21, 21], popupAnchor: [0, -24] }),
+      title: description, zIndexOffset: 1000
+    }).bindTooltip("Onze positie", { permanent: true, direction: "right", offset: [21, 0], className: "wcc-position-label" }).bindPopup(popup);
+  }
+  function arrivalText(instant, start) {
+    const day = new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", day: "numeric", month: "short", year: "numeric" });
+    const clock = new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    return "Finish ~" + (day.format(instant) === day.format(start) ? "" : day.format(instant) + " ") + clock.format(instant);
+  }
+  return { init, home, addMapLayers, destination, positionMarker, arrivalText };
 })();

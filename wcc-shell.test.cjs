@@ -75,6 +75,14 @@ test("finish estimate uses Amsterdam time and includes the date for a later fini
   assert.equal(shell.arrivalText(new Date("2026-12-13T00:15:00Z"), start), "Finish ~13 dec 2026 01:15");
 });
 
+test("dark icon is an accessible labelled image", () => {
+  const { shell } = harness();
+  const icon = shell.darkIcon("Donker bij aankomst");
+  assert.equal(icon.title, "Donker bij aankomst");
+  assert.equal(icon.attributes["aria-label"], "Donker bij aankomst");
+  assert.equal(icon.attributes.role, "img");
+});
+
 test("home video playback failures are reported", async () => {
   const h = harness();
   h.shell.init("strandadvies", "menu", "toggle");

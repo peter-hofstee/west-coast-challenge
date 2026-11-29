@@ -217,5 +217,12 @@ globalThis.WccShell = (() => {
     const clock = new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     return "Finish ~" + (day.format(instant) === day.format(start) ? "" : day.format(instant) + " ") + clock.format(instant);
   }
-  return { init, home, addMapLayers, destination, positionMarker, arrivalText };
+  function darkIcon(title = "Donker") {
+    const icon = document.createElement("span");
+    icon.className = "wcc-dark-icon"; icon.title = title;
+    icon.setAttribute("role", "img"); icon.setAttribute("aria-label", title);
+    icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>';
+    return icon;
+  }
+  return { init, home, addMapLayers, destination, positionMarker, arrivalText, darkIcon };
 })();

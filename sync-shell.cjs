@@ -4,6 +4,12 @@ const js = fs.readFileSync(path.join(__dirname, "wcc-shell.js"), "utf8");
 const css = fs.readFileSync(path.join(__dirname, "wcc-shell.css"), "utf8");
 const routeCore = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").match(/<script id="route-core">([\s\S]*?)<\/script>/)?.[1];
 if (!routeCore) throw new Error("Route core missing in index.html.");
+const beachHtml = fs.readFileSync(path.join(__dirname, "strandknelpunten.html"), "utf8");
+const beachSources = ["beach-core", "embedded-walking-accesses", "embedded-coastal-accesses"].map(id => {
+  const content = beachHtml.match(new RegExp(`<script id="${id}"[^>]*>([\\s\\S]*?)</script>`))?.[1];
+  if (!content) throw new Error("Beach source missing: " + id);
+  return [id, content];
+});
 if (/<\/script\b/i.test(js) || /<\/style\b/i.test(css)) throw new Error("Shared source contains an HTML closing tag.");
 const videos = [
   "20261025_090339-h264.mp4",
@@ -35,7 +41,7 @@ const startupCopy = `<div class="startup-copy">
       <p id="wcc-message" role="status"></p>
     </div>
       <footer class="startup-footer">
-        <a href="https://www.westcoastchallenge.nl/" target="_blank" rel="noopener noreferrer">https://www.westcoastchallenge.nl/</a>
+        <span>Meer info → <a href="https://www.westcoastchallenge.nl/" target="_blank" rel="noopener noreferrer">westcoastchallenge.nl</a></span>
         <span class="startup-copyright">© 2026 Peter Hofstee - fouten voorbehouden.</span>
       </footer>
   </div>
@@ -44,6 +50,11 @@ const startupCopy = `<div class="startup-copy">
 for (const file of ["strandknelpunten.html", "index.html"]) {
   const target = path.join(__dirname, file);
   let html = fs.readFileSync(target, "utf8");
+  for (const [id, content] of beachSources) {
+    const pattern = new RegExp(`(<script id="${id}"[^>]*>)[\\s\\S]*?(</script>)`);
+    if (!pattern.test(html)) throw new Error("Beach source placeholder missing in " + file + ": " + id);
+    html = html.replace(pattern, (_, start, end) => start + content + end);
+  }
   for (const [id, tag, content] of [["wcc-shell-style", "style", css], ["wcc-shell", "script", js], ["route-core", "script", routeCore]]) {
     const pattern = new RegExp(`(<${tag} id="${id}">)[\\s\\S]*?(</${tag}>)`);
     if (!pattern.test(html)) throw new Error("Shared source placeholder missing in " + file + ": " + id);

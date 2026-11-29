@@ -68,6 +68,13 @@ test("home videos continue in order and repeat the complete playlist", () => {
   assert.equal(h.video.plays, 4);
 });
 
+test("finish estimate uses Amsterdam time and includes the date for a later finish day", () => {
+  const { shell } = harness();
+  const start = new Date("2026-12-12T03:30:00Z");
+  assert.equal(shell.arrivalText(new Date("2026-12-12T15:45:00Z"), start), "Finish ~16:45");
+  assert.equal(shell.arrivalText(new Date("2026-12-13T00:15:00Z"), start), "Finish ~13 dec 2026 01:15");
+});
+
 test("home video playback failures are reported", async () => {
   const h = harness();
   h.shell.init("strandadvies", "menu", "toggle");

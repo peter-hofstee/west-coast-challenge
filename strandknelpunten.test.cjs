@@ -12,6 +12,50 @@ const core = context.RoutePlanner, beach = context.BeachPlanner;
 const route = core.prepare({ points: [[0, 0], [0, 0.2]] });
 const access = (meters, name) => ({ name, point: core.pointAt(route, meters) });
 
+test("upcoming accesses include exactly 10 km ahead, but not passed, off-route or farther points", () => {
+  const from = 2000;
+  const candidate = (meters, gap = 0) => ({ ...access(meters, String(meters)), projection: { meters, gap } });
+  const points = [candidate(1000), candidate(from), candidate(2500), candidate(12000),
+    candidate(12000.1), candidate(14000), candidate(6000, 151), { ...candidate(7000, 1000), beachConnection: true }];
+  assert.deepEqual(Array.from(beach.upcomingAccesses(route, points, from), point => point.projection.meters), [2500, 7000, 12000]);
+  const finish = candidate(route.total);
+  assert.equal(beach.upcomingAccesses(route, [finish], route.total - 1000)[0].name, finish.name);
+  assert.equal(beach.upcomingAccesses(route, points, route.total).length, 0);
+  const duplicates = [candidate(3000), { ...candidate(3030), point: core.pointAt(route, 3100) },
+    { ...candidate(3040), point: core.pointAt(route, 3000), confirmed: true }];
+  assert.deepEqual(Array.from(beach.upcomingAccesses(route, duplicates, from), point => point.projection.meters), [3030, 3040]);
+  assert.throws(() => beach.upcomingAccesses(route, points, NaN), /Ongeldige positie/);
+});
+
+test("beach indication distinguishes good gaps, terrain, passages and finish from access availability", () => {
+  const sections = [{ from: 5000, to: 10000, kind: "fixed" },
+    { from: 12000, to: 13000, kind: "passage", boat: true },
+    { from: 16000, to: 18000, kind: "conditional" },
+    { from: 20000, to: 25000, kind: "passage", finish: true }];
+  const windows = [{ from: 1000, to: 2000 }];
+  for (const [meters, color] of [[0, "green"], [1000, "orange"], [2000, "green"], [5000, "red"],
+    [9999, "red"], [10000, "green"], [12000, "blue"], [16000, "orange"], [20000, "blue"], [25000, "blue"]]) {
+    assert.equal(beach.conditionAtPosition(sections, windows, meters).color, color);
+  }
+  assert.equal(beach.conditionAtPosition(sections, [], 3000).color, "unknown");
+  assert.equal(beach.conditionAtPosition(sections, [], 5000).color, "red");
+  assert.throws(() => beach.conditionAtPosition(sections, windows, NaN), /Ongeldige positie/);
+});
+
+test("access highlights show a nearby point and the valid meeting closest to 5 km without inventing one", () => {
+  const point = (meters, bicycle) => ({ name:String(meters), projection:{meters,gap:0}, bicycle });
+  const points = [point(500),point(3900),point(4900,"no"),point(5200),point(6500)];
+  const highlights = beach.accessHighlights({total:20000},points,0);
+  assert.equal(highlights.nearby,points[0]);
+  assert.equal(highlights.suggested,points[3]);
+  assert.equal(beach.accessHighlights({total:20000},[points[0]],0).suggested,null);
+  assert.equal(beach.accessHighlights({total:8000},[point(5000)],0).suggested,null);
+  const finish = point(8000);
+  assert.equal(beach.accessHighlights({total:8000},[finish],0).suggested,finish);
+  assert.equal(beach.accessHighlights({total:20000},[points[3]],0).nearby,points[3]);
+  assert.equal(beach.accessHighlights({total:20000},[],0).nearby,null);
+});
+
 test("time position selects the current hazard, otherwise the next, including boundaries and finish", () => {
   const sections = [{ from: 5000, to: 10000 }, { from: 15000, to: 16000 }, { from: 20000, to: 25000 }];
   for (const [meters, expected] of [[0, 0], [5000, 0], [9999, 0], [10000, 1], [12000, 1],

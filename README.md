@@ -20,13 +20,23 @@ Een onderdeel openen verandert je rolkeuze niet. Bij wisselen tussen lokale
 HTML-bestanden wordt de rol via `wcc-role` overgedragen, bewaard en vervolgens
 uit de URL verwijderd, net als de kaartlaag. De website-URL en copyrightregel
 staan alleen op de home, onderaan het scherm; op kleine schermen kan de home scrollen.
-De hamburger staat rechts; de **Home**-knop links in de kop opent de startpagina
-zonder timer. Bewaarde plannen blijven behouden.
+Het hele menu, inclusief de hamburgerknop, is voorlopig verborgen in beide
+onderdelen. De **Home**-knop links opent de startpagina om van onderdeel te
+wisselen. Bewaarde plannen blijven behouden.
 
-Beide toepassingen gebruiken dezelfde compacte mobiele kop, knoppen, kaartlagen
-en uitklapbare menuonderdelen. In de Wisselplanner staan instellingen, zoeken,
-het volledige wisselplan, verversen en legenda in het menu; de bestaande functies
-blijven beschikbaar. De copyrightregel staat alleen op de home.
+Beide toepassingen gebruiken dezelfde compacte mobiele kop, knoppen en kaartlagen.
+De uitgebreide menuopties blijven in de code behouden, maar zijn voorlopig niet
+via de interface beschikbaar. De copyrightregel staat alleen op de home.
+Plaats en status staan naast elkaar; lange plaatsnamen worden visueel ingekort
+en blijven volledig beschikbaar in de puntdetails. De opgangkop toont alleen
+de korte indicatie, zoals **Voldoende opties**; aantallen staan bij **Alle opgangen**
+of in de details. De vrijgekomen hoogte gaat naar de kaart.
+Beide onderdelen tonen **Finish ~HH:mm** bij de kaart: geschatte aankomst op basis
+van de ingestelde starttijd en het teamtempo, zonder stops, bootwachttijd of omwegen.
+Bij aankomst op een andere dag staat de datum erbij.
+Het blok met de bewaarde wisselafspraak staat niet meer onder de kaart.
+De onderstaande beschrijving van menuacties documenteert de behouden functies;
+die acties zijn pas weer beschikbaar wanneer het menu opnieuw wordt getoond.
 
 **Kaart** of **Luchtfoto** wordt lokaal onthouden en bij wisselen meegenomen.
 Bij rechtstreeks geopende HTML-bestanden kan iedere pagina eigen browseropslag
@@ -49,15 +59,30 @@ worden ingesteld met `?scoutTheme=light` of `?scoutTheme=dark`.
    gemiddelde snelheid (standaard 10 km/u vanaf 04:30). Op de wedstrijddag wordt de
    huidige Nederlandse tijd vooraf ingevuld. Voor de wedstrijddag gebruikt de
    opstartsimulatie de huidige Nederlandse kloktijd alsof het al de wedstrijddag
-   is. Een wegklikbare dialoog toont de gebruikte tijd, verstreken duur, snelheid,
-   routekilometer en dichtstbijzijnde plaats. Bij 11:24 en 10 km/u vanaf 04:30
-   is dat 6 uur 54 minuten onderweg en route-km 69. **Toon dit punt** sluit de
-   uitleg en toont de gemarkeerde plek op de kaart. **Ander simulatiepunt** kiest
+   is. De planner opent direct met de kaart, een compacte plaats- en strandkop
+   en mogelijke strandopgangen tot maximaal 10 km vooruit. Standaard zie je alleen
+   de dichtstbijzijnde en een voorstel zo dicht mogelijk bij 5 km, met het totale
+   aantal en een indicatie van de spreiding. Het voorstel respecteert de minimale
+   beurt en resterende finishafstand van 4 km en sluit bekende fietsverboden uit.
+   **Alle opgangen** klapt de volledige afstandsgesorteerde lijst en kaartpunten open.
+   Het kleine fietsicoon naast een opgang opent Google Maps in fietsmodus, zonder
+   de simulatiepositie als vertrekpunt te gebruiken. Controleer de route door de
+   duinen zelf: de kaartapp garandeert niet dat het strand wordt vermeden.
+   Bij een bekend fietsverbod is het icoon uitgeschakeld.
+   De kaart toont deze opgangen en het komende routevak; tik op een opgang om in
+   te zoomen. Knelpunten en opganggegevens zijn dezelfde als in Strandadvies.
+   Groen betekent **Strand vermoedelijk goed**, niet dat de opgangen bevestigd zijn.
+   Vast mul strand is rood, controletrajecten/hoogwatermarge oranje en
+   parcoursomleggingen blauw. Zonder getijgegevens wordt geen groene indicatie gegeven.
+   GPS, tijdsinstellingen en uitgebreide plekinformatie staan in het menu.
+   **Simulatie-uitleg** toont daar de gebruikte tijd, verstreken duur, snelheid,
+   routekilometer en plaats. Bij 11:24 en 10 km/u vanaf 04:30
+   is dat 6 uur 54 minuten onderweg en route-km 69. **Ander simulatiepunt** kiest
    een willekeurig routepunt, minstens 100 meter van de huidige plek, met de
    bijbehorende gesimuleerde tijd. Voor de starttijd blijft de positie op de
    start; na de berekende finish op de finish. De simulatie vraagt geen GPS
    en verandert geen bewaarde wisselafspraken.
-   Pas het moment of tempo aan onder **Geschatte plek op tijdstip**.
+   Pas het moment of tempo aan onder **Positie & simulatie > Geschatte plek op tijdstip**.
    **Gebruik GPS-locatie** vraagt op verzoek een eenmalige locatie op en selecteert
    het volgende wisselpunt. Locaties worden niet opgeslagen; een GPS-fix buiten de
    GPX-route of met te lage nauwkeurigheid wordt geweigerd.
@@ -167,6 +192,14 @@ Bewaarde toegangsafspraken en instellingen blijven behouden.
 `sync-shell.cjs` synchroniseert ook de gedeelde `route-core` uit `index.html`
 naar Strandadvies, zodat beide toepassingen dezelfde tijdsberekening gebruiken.
 Het kleine lagenicoon rechtsboven opent alleen **Kaart** en **Luchtfoto**.
+De kaart wordt hoger op een hoger scherm. Hoverlabels breken lange tekst af en
+blijven links uitgelijnd. **A** betekent strand af, **B** weer op; bij de
+overtocht zijn dat naar/na de overtocht en bij het finishstuk is B de finish.
+De betekenis staat ook onder de kaart en bij het punt zelf.
+Een opvallend viziericoon met **Onze positie** rechts ernaast markeert
+de tijdspositie. De Wisselplanner gebruikt hetzelfde icoon. De popup en
+positie-informatie onderscheiden de schatting van een aangevraagde GPS-meting.
+Kilometerbolletjes zijn klein; het getal geeft de afstand vanaf de start in km aan.
 Na een keuze sluit het lagenmenu automatisch.
 Route, opgangen en zoom blijven daarbij behouden. De luchtfoto's komen uit
 de openbare PDOK Actueel_ortho25-WMTS en vereisen internet, geen API-sleutel.
@@ -345,6 +378,10 @@ De gemeenschappelijke logica en vormgeving staan in [wcc-shell.js](wcc-shell.js)
 en [wcc-shell.css](wcc-shell.css). Voer na wijzigingen vanuit deze map
 `node sync-shell.cjs` uit om beide HTML-pagina's bij te werken. Het script bouwt
 de gedeelde bron en video in; de HTML-bestanden blijven zelfstandig bruikbaar.
+De `route-core` komt uit `index.html`; de `beach-core`, knelpuntbeschrijvingen en
+extra opganggegevens komen uit `strandknelpunten.html`. Hetzelfde script neemt
+die bronnen in beide pagina's op. Bewerk deze gedeelde blokken in hun bronpagina,
+niet in de gesynchroniseerde kopie.
 
 ## Controle
 
@@ -355,5 +392,7 @@ simulaties bij opgangen, tijdzonebewuste aankomsttijden, daglichtberekening en
 ongeldige routegegevens. De strandknelpunttests controleren kandidaatselectie aan
 de juiste kant van het knelpunt, handmatige toegangsgrenzen, lengte/tijdschattingen,
 invoervalidatie en enkelpuntsnavigatie zonder fictieve fietsroute over het water.
+Ook de exacte 10km-grens, afstandssortering na ontdubbelen en strandkleuren voor
+knelpunten, hoogwatermarge, onbekend getij en finish worden gecontroleerd.
 De gedeelde interfacetests controleren het wachten op een keuze, de rolschakelaar, overdracht van de kaartlaag en het
 herstellen van voorkeuren zonder navigatielus.

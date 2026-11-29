@@ -1,0 +1,359 @@
+# West Coast Challenge - Strandadvies en Wisselplanner
+
+Open [index.html](index.html) rechtstreeks in een browser. De aangeleverde Garmin-route
+is ingebouwd; een andere aaneengesloten GPX-track of GPX-route kan lokaal worden geladen.
+Er is geen server, installatie of Garmin-login nodig.
+
+## Start en onderdelen
+
+Beide pagina's openen met dezelfde donkere startpagina. De huidige video van de
+loper begint; daarna volgen `20261025_081635`, `20261025_101800` en `Videoproject`.
+Na de laatste video begint de hele reeks opnieuw. Alle vier video's zijn
+ingebouwd als MP4/H.264 en spelen zonder geluid, ook bij lokaal openen.
+De home toont `12 december 2026 · 04:30`, een live-afteller zonder "Nog",
+de WCC-website als URL en klein `© 2026 Peter Hofstee - fouten voorbehouden.`
+Een schakelaar kiest **Deelnemer** (standaard, beveelt de **Wisselplanner** aan) of
+**Supporter** (beveelt **Strandadvies** aan). De rol wordt onthouden (`wcc-role-v1`) en
+de bijbehorende knop wordt gemarkeerd. De startpagina wacht op een keuze: de
+knoppen **Strandadvies** en **Wisselplanner** openen direct.
+Een onderdeel openen verandert je rolkeuze niet. Bij wisselen tussen lokale
+HTML-bestanden wordt de rol via `wcc-role` overgedragen, bewaard en vervolgens
+uit de URL verwijderd, net als de kaartlaag. De website-URL en copyrightregel
+staan alleen op de home, onderaan het scherm; op kleine schermen kan de home scrollen.
+De hamburger staat rechts; de **Home**-knop links in de kop opent de startpagina
+zonder timer. Bewaarde plannen blijven behouden.
+
+Beide toepassingen gebruiken dezelfde compacte mobiele kop, knoppen, kaartlagen
+en uitklapbare menuonderdelen. In de Wisselplanner staan instellingen, zoeken,
+het volledige wisselplan, verversen en legenda in het menu; de bestaande functies
+blijven beschikbaar. De copyrightregel staat alleen op de home.
+
+**Kaart** of **Luchtfoto** wordt lokaal onthouden en bij wisselen meegenomen.
+Bij rechtstreeks geopende HTML-bestanden kan iedere pagina eigen browseropslag
+hebben. Daarom wordt de kaartkeuze bij het wisselen kort via de URL overgedragen
+en daarna uit de URL verwijderd. Onafhankelijk geopende tabs synchroniseren niet
+automatisch. Op een website delen beide pagina's de voorkeuren binnen dezelfde
+origin.
+
+De vormgeving sluit aan bij de [West Coast Challenge-website](https://www.westcoastchallenge.nl/):
+donker inktkleurig, oranje accent, papierkleurige achtergrond, hoekige knoppen en
+Archivo / Archivo Black / Oswald. De lettertypen zijn lokaal ingebouwd, inclusief
+de SIL Open Font License, zodat de vormgeving zonder internet werkt.
+Dit is een persoonlijke planner, niet de officiele evenementapp; foto's en logo's
+van de site zijn niet overgenomen. Licht/donker volgt de browservoorkeur en kan
+worden ingesteld met `?scoutTheme=light` of `?scoutTheme=dark`.
+
+## Voor de fietser
+
+1. De planner schat de locatie langs de GPX op basis van wedstrijddag, tijdstip en
+   gemiddelde snelheid (standaard 10 km/u vanaf 04:30). Op de wedstrijddag wordt de
+   huidige Nederlandse tijd vooraf ingevuld. Voor de wedstrijddag gebruikt de
+   opstartsimulatie de huidige Nederlandse kloktijd alsof het al de wedstrijddag
+   is. Een wegklikbare dialoog toont de gebruikte tijd, verstreken duur, snelheid,
+   routekilometer en dichtstbijzijnde plaats. Bij 11:24 en 10 km/u vanaf 04:30
+   is dat 6 uur 54 minuten onderweg en route-km 69. **Toon dit punt** sluit de
+   uitleg en toont de gemarkeerde plek op de kaart. **Ander simulatiepunt** kiest
+   een willekeurig routepunt, minstens 100 meter van de huidige plek, met de
+   bijbehorende gesimuleerde tijd. Voor de starttijd blijft de positie op de
+   start; na de berekende finish op de finish. De simulatie vraagt geen GPS
+   en verandert geen bewaarde wisselafspraken.
+   Pas het moment of tempo aan onder **Geschatte plek op tijdstip**.
+   **Gebruik GPS-locatie** vraagt op verzoek een eenmalige locatie op en selecteert
+   het volgende wisselpunt. Locaties worden niet opgeslagen; een GPS-fix buiten de
+   GPX-route of met te lage nauwkeurigheid wordt geweigerd.
+   **Info vooruit** toont route-informatie vanaf de geselecteerde positie.
+2. Kies een terugkeeropgang via zoeken of **Kies wissel op kaart**. Eventueel kun je
+   vooraf een herkenbare naam of opgangnummer invullen. De beurt wordt gemeten
+   vanaf deze afgesproken vertrekpositie, niet vanaf een eerdere geplande wissel:
+   4-11 km langs de GPX. Een resterende laatste beurt moet ook minstens 4 km zijn;
+   de finish zelf kan een ontmoetingspunt zijn.
+3. De opgang voor de fietser en het dichtstbijzijnde ontmoetingspunt op de strandroute
+   worden apart getoond. De gestippelde verbinding is geen berekend toegangspad.
+   Controleer dat de opgang daadwerkelijk naar het ontmoetingspunt leidt.
+4. **Deel met de loper** opent het deelmenu indien ondersteund. Anders wordt het
+   zichtbare bericht geselecteerd om zelf te kopieren. Het bericht bevat naam,
+   routekilometer, afgesproken loopafstand en afzonderlijke kaartlinks voor het
+   strandpunt en de terugkeeropgang. Een gewijzigde afspraak moet opnieuw gedeeld worden.
+5. **Fietsnavigatie (Google Maps)** opent de Google Maps-app als die beschikbaar is,
+   anders de webversie in een apart tabblad. Google Maps vraagt zelf om je vertrekpunt;
+   controleer of de route het slechte strand vermijdt.
+6. Na kiezen van een doel blijft dat doel lokaal bewaard. De afgesproken loopafstand
+   is vast; er wordt geen live loperpositie bijgehouden.
+7. De lopende beurt en het doel worden lokaal bewaard en meegenomen in de
+   JSON-export. **Beurt afsluiten** wist deze afspraak, niet het hele wisselplan.
+
+De tijdspositie is een schatting langs de ingebouwde GPX op basis van een constant
+gemiddeld tempo. Pauzes, wisselstops, KNRM-wachttijd en omwegen zijn niet meegerekend.
+GPS is een afzonderlijke eenmalige meting na expliciete toestemming; coördinaten
+worden niet opgeslagen of gedeeld. Controleer de kaart en de volgende wissel altijd
+zelf. Wissels worden niet automatisch geregistreerd.
+
+## Tijdlijn, omstandigheden en wedstrijdgids
+
+- De tijdlijn start standaard op 12 december 2026 om 04:30 en rekent met 10 km/u.
+  Pas datum, starttijd en gemiddelde snelheid aan; verwachte passage, aandachtspunten
+  en finishklok worden direct bijgewerkt.
+- De kaart markeert geschatte daglicht- en donkere routevakken en bevat
+  aanklikbare route-aandachtspunten voor zand, getij, navigatie en veiligheid.
+  De punten zijn bij benadering op de ingebouwde GPX geprojecteerd en verdwijnen
+  waar een andere GPX te ver van de beschreven locatie loopt.
+- De clinic noemt vijf KNRM-stations/verzorgingslocaties bij naam of functie
+  (Hoek van Holland, Noordwijk, Wijk aan Zee, Petten en Den Helder) en noemt een
+  KNRM-bootovertocht bij IJmuiden. De officiële [parcours-pagina](https://www.westcoastchallenge.nl/parcours)
+  vermeldt twaalf KNRM-kuststations; de clinic-transcriptie zegt tien. Geen van
+  beide somt ze allemaal op. De kaart toont daarom alleen locaties die als start,
+  finish, vaste post of overtocht expliciet in de bronnen zijn genoemd.
+- De officiële route en [tips](https://www.westcoastchallenge.nl/tips) noemen
+  circa vijf kilometer zeer mul/zwaar zand bij Ter Heijde/Zandmotor en mul zand
+  bij Camperduin/Hondsbossche Zeewering, ongeacht het getij. Vloed drukt deelnemers
+  daarnaast op mulle stroken; de kaart vergelijkt de verwachte passage met de
+  officiële hoog-/laagwatermomenten voor Hoek van Holland op 12 december:
+  hoog 04:32 (+112 cm), laag 09:50 (-61 cm), hoog 16:48 (+129 cm). Tussen die
+  drie meet-/voorspelpunten is de waterstand op de kaart slechts een benaderde
+  curve, niet een actuele waterstand of lokale voorspelling voor de hele kust.
+- De officiële [reglement-pagina](https://www.westcoastchallenge.nl/reglement)
+  noemt limieten bij Velsen-Noord na de overtocht (12:30) en Petten (16:30).
+  Deze zijn leidend boven afwijkende tijden uit de clinic-transcriptie.
+- De verwachte passageklok is berekend op de actieve GPX; de officiële
+  routemarkeringen kunnen op andere routekilometers vallen. Pauzes, wissels,
+  overtochtwachttijd en omwegen zijn niet meegerekend. Vergelijk met de actuele
+  route-instructie en gebruik de getij-/zandindicaties niet als veiligheidsadvies.
+- De zonsopkomst en zonsondergang zijn astronomische benaderingen voor
+  Amsterdamse lokale tijd. Schemering, bewolking, pauzes, wisselstops, bootwachttijd
+  en omwegen zijn niet meegerekend.
+- De doorzoekbare [wedstrijdgids](wedstrijdgids.html) is een eigen pagina, los van
+  de kaartplanner. Deze bevat cut-offs, wisselregels, parcoursknelpunten, materiaal,
+  verzorging, communicatie, noodsituaties en logistiek uit de clinic en officiële
+  evenementinformatie.
+- De genoemde getijden (hoogwater bij de start en mogelijk rond 18:00 bij
+  Julianadorp) zijn mondelinge clinic-indicaties, geen live getijgegevens of
+  officiële waarschuwingen. Controleer kort voor de wedstrijd de actuele
+  getijdentabel, deelnemersbriefing en instructies van de organisatie.
+
+## Strandknelpunten vooraf plannen
+
+Open [strandknelpunten.html](strandknelpunten.html) voor een aparte centrale kaart
+met acht bekende knelpunten en passages in routevolgorde, in dezelfde evenementstijl.
+De pagina staat standaard in een compacte mobiele kolom (maximaal 480 px), ook
+op desktop. Het hoofdbeeld toont kaart, geselecteerd knelpunt, lengte en een
+stoplicht voor schaarste aan opgangen, met compacte tekst ernaast
+(bijvoorbeeld **7 mogelijke opgangen in 5,0 km**).
+Bij langere stukken staat **Minste:** voor het aantal in het minst voorziene venster.
+**Details & opgangen** opent een dialoog
+met een kort actieadvies en direct afgang A en opgang B, inclusief afstand
+voor/na het knelpunt. Opgangenlijst, puntbewerking en **Meer uitleg & tijden**
+blijven dicht totdat je ze opent; uitgebreide uitleg en dubbele meetblokken
+staan niet meer standaard in beeld. **Toon dit punt** en
+kaartkeuze sluiten de dialoog om de kaart te gebruiken.
+De legenda, knoppen **Hele route** en **Geselecteerd stuk** en lijst met alle knelpunten zijn verwijderd;
+**Vorige** en **Volgende** blijven beschikbaar.
+De hamburger rechts opent het menu met uitklapbare instellingen in een dialoog;
+wijzigingen blijven automatisch lokaal bewaard.
+**Bronnen & uitleg** staat uitklapbaar in dezelfde dialoog, niet op het hoofdscherm.
+De kop bevat geen subtitel of navigatielinks.
+De gedeelde startpagina laat je kiezen tussen beide onderdelen zoals hierboven
+beschreven, met de video van de loper subtiel achter de donkere achtergrond.
+De video en het bestaande favicon zijn ingebouwd.
+Na kiezen toont de kop **WCC - Strandadvies** en wordt de bediening beschikbaar.
+De naam van het geselecteerde knelpunt staat boven de kaart. Bij openen kiest
+Strandadvies op basis van de huidige Nederlandse kloktijd en het teamtempo het
+knelpunt waarin je bent, of anders het eerstvolgende. Voor de wedstrijddag wordt
+die kloktijd gesimuleerd op de wedstrijddatum, net als in de Wisselplanner.
+Een compacte regel toont tijd, routekilometer en **In dit knelpunt** of de
+afstand tot het volgende stuk. De kaart toont ook de geschatte positie; na de
+finish blijft het finishstuk geselecteerd. **Vorige** en **Volgende** laten je
+vrij bladeren; **Op huidig tijdstip** keert terug naar de automatische keuze.
+Bewaarde toegangsafspraken en instellingen blijven behouden.
+`sync-shell.cjs` synchroniseert ook de gedeelde `route-core` uit `index.html`
+naar Strandadvies, zodat beide toepassingen dezelfde tijdsberekening gebruiken.
+Het kleine lagenicoon rechtsboven opent alleen **Kaart** en **Luchtfoto**.
+Na een keuze sluit het lagenmenu automatisch.
+Route, opgangen en zoom blijven daarbij behouden. De luchtfoto's komen uit
+de openbare PDOK Actueel_ortho25-WMTS en vereisen internet, geen API-sleutel.
+Het zijn luchtfoto's, geen live satellietbeelden of bewijs van actuele toegang.
+De GPX, Leaflet, lettertypen en rekenkern zijn ingebouwd zoals in de wisselplanner.
+Rood markeert structureel zwaar zand, oranje conditionele risico's en blauw verplichte
+parcourspassages. Grijs is overige route, geen garantie voor goed of veilig strand.
+Strandadvies toont de hoogwaterreferentie voor Hoek van Holland op 12 december
+2026: 04:32 en 16:48, geverifieerd op 29 november via het
+[officiele parcours](https://www.westcoastchallenge.nl/parcours).
+Een indicatief adviesvenster loopt vanaf elk hoogwater tot precies een uur erna.
+Op basis van je starttijd en teamtempo worden de bijbehorende GPX-kilometers
+getoond en oranje gestippeld op de kaart. Alleen het hoogwater dat bij de geplande
+doorkomst van het geselecteerde strandstuk past wordt getoond: een golficoon
+naast het opgangenbolletje, de relevante tijd en onder **Getij** een korte
+routekilometerregel met **Toon op kaart**. De avondtijd staat dus niet bij de
+Zandmotor wanneer je daar in de ochtend passeert.
+De markering is een tijdsreferentie, geen vastgesteld slecht strand: op de dijk
+of bij de overtocht geldt geen automatisch strand-omrijadvies.
+Dit zijn geen lokale getijden voor de hele kust. Het uur is een planningsmarge,
+geen garantie dat fietsen daarna kan; wind, strandbreedte en mul zand blijven
+relevant. Voor andere datums worden ontbrekende getijgegevens expliciet gemeld.
+Conditionele stukken zijn afhankelijk van omstandigheden; vaste routepassages
+zijn voorgeschreven routes, zoals havenomlegging of overtocht.
+Broncontrole: 28 november 2026. Geen live weer, lokale getijden of strandafsluitingen.
+
+Per knelpunt staan reden, geschatte GPX-lengte, afgang A, terugkeer/hereniging B,
+afstand waarmee je eerder van het strand afgaat, en indicatieve teamtijd tussen A
+en B. Datum, starttijd, teamtempo, voorafmarge en fietstempo zijn instelbaar.
+Per stuk wordt ook getoond of er opgangen tussen de knelpuntgrenzen bekend zijn.
+De beschikbare OSM-trappen binnen 150 meter van de GPX worden als onbevestigde
+kandidaten geteld. De uitgebreidere gegevens bevatten daarnaast wegen,
+servicewegen, fietspaden, wandelpaden en trappen die de ingetekende strandgrens
+passeren. Een pad dat alleen parallel aan het strand loopt, of volledig op het
+strand ligt, levert niet automatisch een extra opgang op.
+Strandgrenzen komen uit OSM `natural=beach`-vlakken en multipolygonen.
+De uitbreiding bevat 263 afgeleide toegangen bij 32 strandvlakken langs de route,
+opgehaald op 29 november 2026 via de openbare OSM-kaart-API.
+Bij de geschatte Zandmotorzone zijn zes strandverbindingen gevonden, waaronder
+[Verlengde Strandweg](https://www.openstreetmap.org/way/1522690873) rond GPX-km 6,55
+en Slag Vlugtenburg. Verlengde Strandweg heeft geen expliciete OSM-fietsregel;
+de beperking voor motorvoertuigen wordt niet als fietsverbod uitgelegd.
+Alleen strandvlakken die de GPX kruist zijn meegenomen; ontbrekende strandgrenzen
+en niet-ingetekende verbindingen blijven buiten deze onvolledige telling.
+Deze geografisch afgeleide strandverbindingen en eigen bevestigde toegangen mogen
+tot 1500 meter van de GPX liggen: de opgang ligt vaak aan de duinen terwijl de
+GPX langs de waterlijn loopt. Punten binnen 50 meter tellen eenmaal; expliciete
+strandverbindingen en fietsregels hebben voorrang op dubbele generieke trappen.
+Ook toegangen te voet tellen mee; fietstoegang is geen eis voor deze telling.
+Aanvullend zijn Strandslag 10 en 11 als onbevestigde loopopgangen ingebouwd.
+De OSM-kaartgegevens zijn op 29 november 2026 opgehaald; de aansluitende voetwegen
+hebben `bicycle=no`. Strandslag 11 ligt op de GPX ongeveer 85 meter voor de
+geschatte havenzone. Deze opgang blijft dus buiten de telling **ertussen**, maar
+wordt wel als speld voor het knelpunt getoond.
+Bronnen: [Strandslag 10](https://www.openstreetmap.org/way/206865035),
+[strandverbinding 10](https://www.openstreetmap.org/way/246695336),
+[Strandslag 11](https://www.openstreetmap.org/way/7497346),
+[strandverbinding 11](https://www.openstreetmap.org/way/246695338).
+OSM-gegevens: OpenStreetMap-bijdragers, ODbL; openstelling en fiets aan de hand
+meenemen zijn hiermee niet geverifieerd.
+Een uitklapbare lijst toont namen en afstand vanaf het begin van het stuk, met
+kaartlinks; kandidaten staan ook op de kaart.
+De kaart gebruikt **F** (blauw) voor volgens OSM toegestane fietstoegang,
+**L** voor `bicycle=no`, een op-/afgangsymbool met twee pijlen voor een onbekende
+fietsregel en **O** (groen)
+voor door jou bevestigde toegangen. Een F is geen actuele terreincontrole.
+Klik op een speld voor naam, afstand en de grote knop **Open in Google Maps**.
+Die opent uitsluitend de kaartlocatie, geen onbevestigde fietsroute.
+De korte toegangsstatus en OSM-bron blijven beschikbaar. A/B blijven aparte
+markeringen voor de geplande afgang en terugkeer.
+De kaart en lijst tonen tevens de dichtstbijzijnde bekende kandidaat voor en na
+het knelpunt, maximaal 3 km buiten de grenzen. De pop-up vermeldt duidelijk
+**voor**, **in** of **na** het stuk; alleen punten ertussen tellen voor het stoplicht.
+De kaart zoomt zo dat ook deze omliggende kandidaten zichtbaar zijn.
+"Geen bekend" betekent geen gegevens, niet dat er werkelijk geen strandopgangen
+zijn: de ingebouwde dekking is onvolledig.
+Het stoplicht achter de knelpuntnaam is rood bij nul bekende kandidaten, oranje
+bij een, groen bij minstens twee. Bij lange knelpunten telt het minst bediende
+schuivende venster van 5 km, zodat veel geclusterde opgangen geen leeg lang stuk
+verbergen. Bij kortere knelpunten telt het hele stuk. Rood/oranje wordt extra
+uitgelicht. Dit meet alleen beschikbaarheid in de gegevens, niet actuele veiligheid
+of geverifieerde toegang; de kaartkleuren blijven het type terreinknelpunt aangeven.
+De standaardpunten zijn onbevestigde OSM-strandverbindingen of trappen binnen 3 km van het gewenste punt,
+of nadrukkelijk geschatte GPX-planpunten als er geen kandidaat is. Ze bewijzen geen
+verbinding, openstelling of fietstoegang. Kies waar nodig een andere plek op de
+kaart en geef een herkenbare naam; de afgang moet voor en de opgang na het knelpunt
+liggen, binnen de routecorridor van 1500 meter.
+
+Bevestig elke toegang pas na controle van de locatie en strandverbinding.
+**Hier mag en kan ik ook fietsen** is een afzonderlijke bevestiging.
+Deze optie is niet beschikbaar bij een ingebouwde OSM-kandidaat met `bicycle=no`.
+Bij `foot=no` wordt geen loopnavigatie aangeboden; fietstoegang moet afzonderlijk
+toegestaan en bevestigd zijn.
+**Navigeer te voet** gebruikt Google Maps-loopnavigatie; **Navigeer naar dit punt**
+gebruikt fietsnavigatie alleen bij bevestigde fietstoegang. Beide gebruiken
+uitsluitend dat doel, zonder een fictieve doorgaande fietsroute
+of vast vertrekpunt. Controleer de voorgestelde omweg daar zelf. A en B kunnen
+afzonderlijk worden getoond; de puntnavigatie gaat van A naar B. Bij IJmuiden
+zijn alleen kaartlocaties beschikbaar: de KNRM bepaalt aanlegplaats en overtocht.
+Bij Den Helder is B de finish, niet opnieuw een strandopgang.
+Eerder bewaarde bevestigingen behouden hun oude betekenis (inclusief fietstoegang);
+nieuwe bevestigingen bewaren beide keuzes apart.
+
+De werkelijke fietsomwegafstand en -tijd zijn onbekend totdat je een eigen gemeten
+omwegafstand invult. De pagina rekent dan met het ingestelde fietstempo. GPX-afstand
+tussen A en B is niet de afstand over fietspaden. Klokken en teamtijd houden geen
+rekening met omwegen, pauzes, wissels en bootwachttijd. De loper blijft op het
+voorgeschreven parcours. Af-/opgangen, bevestigingen, eigen omwegafstand en
+instellingen worden apart van het wisselplan lokaal in de browser bewaard.
+
+## Route en wisselplan
+
+- Wissels worden berekend langs de GPX, standaard iedere 5 km. Iedere beurt
+  moet 4-11 km zijn, ook na handmatig verplaatsen en inclusief de laatste etappe.
+  Een te korte laatste etappe wordt samengevoegd met de vorige beurt als die
+  samen maximaal 11 km is; anders wordt de laatste wissel vervroegd.
+  Routes korter dan 4 km kunnen niet met deze beurtregels worden gepland.
+  De finish is geen wissel.
+- De startpositie wordt geschat vanuit het gekozen tijdstip en gemiddelde tempo;
+  **Gebruik GPS-locatie** vervangt die schatting op verzoek door een eenmalige GPS-fix
+  die op de GPX wordt geprojecteerd. Beide selecteren het eerstvolgende geplande
+  wisselpunt. De tijdspositie is geen voorspelling van pauzes, wachttijd of omwegen.
+- **Opties rond +5 km** toont tot 5 opgangen 4-11 km vooruit, de dichtst bij 5 km
+  gemarkeerd; afstanden zijn langs de GPX, geen fietsroute. "Kies" zet de plek als wissel.
+  Tijdens een lopende beurt telt ook de zelf gekozen terugkeerplek mee als deze
+  binnen 100 m van de route ligt. Er wordt nooit stilzwijgend teruggevallen op
+  een willekeurig ander routepunt. Buiten dit gebied is nog geen demo-opgang ingebouwd.
+  De kaart toont **Wij**, de routekilometer, de huidige geplande beurt
+  en de afstand tot de volgende wissel of finish. De volgende wissel wordt
+  geselecteerd, zodat je daar naar strandopgangen kunt zoeken. Tijdens een lopende
+  beurt blijft de afgesproken terugkeerplek geselecteerd.
+- De stippelringen blijven altijd op 5, 10, 15 km enzovoort vanaf de start,
+  onafhankelijk van de gekozen beurtlengte of verschoven wissels. Volle oranje
+  rondjes tonen de geplande wissels met de daadwerkelijke kilometer vanaf de start,
+  niet een volgnummer. **Legenda** in het menu legt beide soorten punten uit.
+- Bij de positie staat de dichtstbijzijnde plaats en de afstand hemelsbreed.
+  Dit werkt offline met ingebouwde Nederlandse plaatscoordinaten van
+  [GeoNames](https://www.geonames.org/), onder
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  De lijst is op 28 november 2026 gefilterd uit de
+  [Nederlandse landexport](https://download.geonames.org/export/dump/NL.zip):
+  alleen actuele bewoonde plaatsen (PPL, PPLA t/m PPLA5, PPLC), geen stadswijken,
+  historische plaatsen of gemeenten. De afstand is tot het plaatsreferentiepunt,
+  niet tot de bebouwingsgrens. De lijst dekt alleen Nederland.
+- Selecteer een wissel en zoek binnen 100-2000 meter naar mogelijke toegangen.
+- Benoemde strandtoegangen krijgen voorrang; algemene OSM-paden en trappen zijn
+  nadrukkelijk onbevestigde kandidaten. De eerste 15 resultaten worden getoond.
+- De getoonde locatie is de dichtstbijzijnde ingetekende vertex van een pad, niet
+  noodzakelijk de strandopgang. Afstanden tot de toegang zijn hemelsbreed.
+- Een gekozen kandidaat wordt op de route geprojecteerd. Latere gekozen wissels
+  worden gewist, zodat de volgende beurten opnieuw vanaf die wissel worden berekend.
+  Tijdens een lopende beurt kiest dit alleen de ontmoetingsafspraak; het globale
+  wisselplan wordt dan niet gewijzigd.
+- Met **Kies wissel op kaart** kun je ook zonder zoekdienst een locatie kiezen.
+  Die locatie wordt op de GPX geprojecteerd en moet een beurt van 4-11 km opleveren,
+  met minstens 4 km resterend tot de finish.
+- De browser bewaart het plan per route lokaal. Download JSON als leesbare back-up
+  met coordinaten, routekilometers en etappelengtes; import van plannen is nog niet aanwezig.
+- Meerdere tracksegmenten worden geweigerd om fictieve verbindingsafstanden te voorkomen.
+
+Kaarttegels komen van de PDOK BRT Achtergrondkaart (Kadaster, CC BY 4.0). Zoeken verstuurt alleen de geselecteerde locatie
+en straal naar `https://overpass-api.de/api/interpreter`. Internet is nodig voor
+de kaartachtergrond en zoeken, niet voor de ingebouwde route en afstandsberekening.
+OSM-gegevens bewijzen geen strandverbinding, actuele openstelling of fietstoegang.
+De openbare zoekdienst kan foutmeldingen geven of tijdelijk onbereikbaar zijn;
+de pagina meldt dit expliciet. Handmatig kiezen blijft dan beschikbaar.
+Controleer ook het actuele evenementparcours; GPX-afstand kan afwijken van de
+officiele afstand door de ingetekende route, omwegen en GPS-punten.
+
+Leaflet 1.9.4 (BSD-2-Clause) is ingebouwd in de HTML, inclusief licentietekst.
+De Garmin-route is afkomstig uit `COURSE_525957993.gpx` (22 oktober 2026).
+
+## Gedeelde interface onderhouden
+
+De gemeenschappelijke logica en vormgeving staan in [wcc-shell.js](wcc-shell.js)
+en [wcc-shell.css](wcc-shell.css). Voer na wijzigingen vanuit deze map
+`node sync-shell.cjs` uit om beide HTML-pagina's bij te werken. Het script bouwt
+de gedeelde bron en video in; de HTML-bestanden blijven zelfstandig bruikbaar.
+
+## Controle
+
+Voer `node --test planner.test.cjs strandknelpunten.test.cjs wcc-shell.test.cjs` uit vanuit deze map voor de afstandsberekening,
+interpolatie, verschoven wissels, 4-11 km-grenzen inclusief finish, positievoortgang,
+de dichtstbijzijnde plaats, ontmoetingsafspraken, oorspronkelijke 5km-punten,
+simulaties bij opgangen, tijdzonebewuste aankomsttijden, daglichtberekening en
+ongeldige routegegevens. De strandknelpunttests controleren kandidaatselectie aan
+de juiste kant van het knelpunt, handmatige toegangsgrenzen, lengte/tijdschattingen,
+invoervalidatie en enkelpuntsnavigatie zonder fictieve fietsroute over het water.
+De gedeelde interfacetests controleren het wachten op een keuze, de rolschakelaar, overdracht van de kaartlaag en het
+herstellen van voorkeuren zonder navigatielus.

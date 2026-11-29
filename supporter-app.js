@@ -1,0 +1,506 @@
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id), core = RoutePlanner, sup = SupporterCore;
+  const route = core.prepare(JSON.parse($("embedded-route").textContent));
+  const data = JSON.parse($("supporter-data").textContent);
+  const places = JSON.parse($("embedded-places").textContent);
+  const items = sup.prepare(route, core.project, data, 400);
+  const segments = sup.segments(route.total, 5000);
+  const storageKey = "wcc-supporter-v1", observationsKey = "wcc-route-observations-v1";
+  const beachKey = "wcc-beach-plan-v1";
+  const colors = { P: "#1565c0", H: "#f2620d", T: "#2e7d32", A: "#7b1fa2" };
+  const active = new Set(["P", "H", "T", "A"]);
+  let map, markerLayer, predictionLayer, trackerPredictionLayer, hereMarker, segmentIndex = 0, trackerMap, trackerLayer, selectedLayer;
+  let observations = [], selectedPlace = null, storageError = null;
+  let currentView = "they", latestPrediction = null, locationRequested = false;
+  const km = meters => (meters / 1000).toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
+  const clock = date => new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+  const fullTime = date => new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", dateStyle: "medium", timeStyle: "short" }).format(date);
+  function element(tag, text, className) {
+    const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node;
+  }
+  function status(message, error = false) {
+    $("status").textContent = message; $("status").classList.toggle("error", error);
+  }
+  function setSupporterView(view, updateUrl = true) {
+    currentView = view === "me" ? "me" : "they";
+    $("tracking-view").hidden = currentView !== "they";
+    $("location-view").hidden = currentView !== "me";
+    $("show-tracking").setAttribute("aria-pressed", String(currentView === "they"));
+    $("show-location").setAttribute("aria-pressed", String(currentView === "me"));
+    const title = currentView === "me" ? "Waar ben ik?" : "Waar zijn ze?";
+    document.title = title + " - West Coast Challenge";
+    document.querySelector("header h1").textContent = "WCC - " + title;
+    WccShell.setCurrentApp(currentView === "me" ? "supporter-location" : "supporter");
+    if (updateUrl) {
+      const url = new URL(location.href);
+      url.searchParams.set("wcc-view", currentView);
+      history.replaceState(history.state, "", url.href);
+    }
+    if (currentView === "me" && map) {
+      useTime();
+      requestLocationOnOpen();
+    }
+    if (map && trackerMap) requestAnimationFrame(() => {
+      if (currentView === "me") { map.invalidateSize(); useTime(false); }
+      else trackerMap.invalidateSize();
+    });
+  }
+  function loadSettings() {
+    for (const key of [storageKey, beachKey]) {
+      try {
+        const stored = JSON.parse(localStorage.getItem(key) || "null");
+        if (stored?.settings) for (const id of ["date", "time", "speed"]) if (stored.settings[id]) $(id).value = stored.settings[id];
+        if (stored?.settings) return;
+      } catch (error) { status("Instellingen niet geladen: " + error.message, true); }
+    }
+  }
+  function startTime() {
+    return core.eventStart($("date").value, $("time").value);
+  }
+  function currentEventTime() {
+    return core.initialPositionTime(startTime(), new Date());
+  }
+  function saveSettings() {
+    try { localStorage.setItem(storageKey, JSON.stringify({ settings: Object.fromEntries(["date", "time", "speed"].map(id => [id, $(id).value])) })); }
+    catch (error) { status("Instellingen niet bewaard: " + error.message, true); }
+    renderTracking();
+  }
+  function loadObservations() {
+    const value = localStorage.getItem(observationsKey);
+    if (value === null) return;
+    const stored = JSON.parse(value);
+    if (!Array.isArray(stored)) throw new Error("De opgeslagen puntenlijst is ongeldig.");
+    sup.trackMetrics(stored, startTime(), route.total);
+    observations = stored.map(item => ({ ...item, point: core.pointAt(route, item.meters) }));
+  }
+  function saveObservations(next) {
+    if (storageError) throw new Error("Opgeslagen waarnemingen zijn ongeldig; nieuwe wijzigingen zijn uitgeschakeld.");
+    sup.trackMetrics(next, startTime(), route.total);
+    localStorage.setItem(observationsKey, JSON.stringify(next));
+    observations = next;
+  }
+  function arrival(item) {
+    return core.arrivalTime(item.projection.meters, startTime(), Number($("speed").value));
+  }
+  function popup(item) {
+    const box = element("div");
+    box.append(element("strong", sup.title(item)), element("br"));
+    box.append(document.createTextNode(sup.kindNames[item.k] + " · " + km(item.projection.meters) + " · team ± " + clock(arrival(item))));
+    return box;
+  }
+  function render() {
+    const segment = segments[segmentIndex];
+    let visible;
+    try { visible = sup.select(items, segment, active, $("known-hours").checked); }
+    catch (error) { status(error.message, true); return; }
+    status("");
+    markerLayer.clearLayers();
+    const list = $("list"); list.replaceChildren();
+    $("list-title").textContent = "Km " + Math.round(segment.from / 1000) + " - " + Math.round(segment.to / 1000) + " · " + visible.length + " plekken";
+    for (const item of visible) {
+      let time;
+      try { time = "± " + clock(arrival(item)); }
+      catch (error) { status("Aankomsttijd voor supporterplek berekenen mislukt: " + error.message, true); return; }
+      const marker = L.circleMarker(item.p, { radius: 7, color: "#fff", weight: 2, fillColor: colors[item.k], fillOpacity: .95 }).bindPopup(popup(item)).addTo(markerLayer);
+      const li = element("li", undefined, "supporter-item");
+      const head = element("button", undefined, "supporter-head"); head.type = "button";
+      head.append(element("span", sup.kindNames[item.k].charAt(0), "supporter-kind"), element("strong", sup.title(item)),
+        element("span", km(item.projection.meters) + " · team " + time, "muted"));
+      head.onclick = () => { map.setView(item.p, Math.max(map.getZoom(), 15)); marker.openPopup(); };
+      li.append(head);
+      for (const text of [sup.feeNote(item), sup.hoursNote(item)]) if (text) li.append(element("p", text, "muted"));
+      const link = element("a", item.k === "A" ? "Route naar strandopgang te voet" : "Route met auto", "action-link"); link.href = sup.navigationUrl(item);
+      li.append(link); list.append(li);
+    }
+    if (!visible.length) list.append(element("li", "Niets gevonden in dit routedeel met deze filters.", "muted"));
+    const points = route.points.filter((_, index) => route.cumulative[index] >= segment.from && route.cumulative[index] <= segment.to);
+    if (points.length && currentView === "me" && map.getSize().x && map.getSize().y) {
+      map.fitBounds(L.latLngBounds(points), { padding: [24, 24], animate: false });
+    }
+  }
+  function eventInputValue(instant) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(instant).filter(part => part.type !== "literal").map(part => [part.type, part.value]));
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  }
+  function defaultObservationTime() {
+    return eventInputValue(new Date()).split("T")[1];
+  }
+  function routePlace(place) {
+    const meters = place.projection.meters;
+    return {
+      name: place.name,
+      meters,
+      point: core.pointAt(route, meters),
+      gap: place.projection.gap
+    };
+  }
+  function selectPlace(place) {
+    selectedPlace = place;
+    selectedLayer.clearLayers();
+    const details = place.name + " · " + km(place.meters) + " · " + Math.round(place.gap) + " m van de route";
+    const marker = L.circleMarker(place.point, {
+      radius: 10, color: "#fff", weight: 3, fillColor: "#f2620d", fillOpacity: 1
+    }).bindPopup(element("span", details)).addTo(selectedLayer);
+    trackerMap.setView(place.point, Math.max(trackerMap.getZoom(), 15));
+    marker.openPopup();
+    $("place-query").value = place.name;
+    $("place-results").replaceChildren();
+    $("selected-place").textContent = details;
+    $("save-observation").disabled = Boolean(storageError);
+  }
+  function searchPlaces(query) {
+    const results = sup.searchPlaces(route, places, query, core.project, 15000, 8);
+    const list = $("place-results"); list.replaceChildren();
+    if (!results.length) {
+      list.append(element("li", "Geen plaats met die naam dicht genoeg bij de route gevonden.", "muted"));
+      return;
+    }
+    for (const result of results) {
+      const place = routePlace(result);
+      const item = element("li");
+      const button = element("button", place.name + " · route " + km(place.meters) +
+        " · " + (place.gap < 1000 ? Math.round(place.gap) + " m" : km(place.gap)) + " van de route");
+      button.type = "button"; button.onclick = () => selectPlace(place);
+      item.append(button); list.append(item);
+    }
+  }
+  function clearEditor() {
+    selectedPlace = null;
+    if (selectedLayer) selectedLayer.clearLayers();
+    $("place-query").value = "";
+    $("place-results").replaceChildren();
+    $("selected-place").textContent = "";
+    $("observation-time").value = defaultObservationTime();
+    $("save-observation").disabled = Boolean(storageError);
+  }
+  function formatSpeed(speed) {
+    return speed.toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km/u";
+  }
+  function predictionText(prediction) {
+    return "Verwachte teampositie rond km " + (prediction.meters / 1000).toFixed(1).replace(".", ",") +
+      " om " + clock(new Date(prediction.estimatedAt)) + ", op basis van " + prediction.basis +
+      " (" + formatSpeed(prediction.speed) + ").";
+  }
+  function renderPrediction(prediction) {
+    latestPrediction = prediction;
+    const text = prediction ? predictionText(prediction) : "";
+    $("team-prediction").textContent = text;
+    $("team-prediction").hidden = !prediction;
+    if (predictionLayer) predictionLayer.clearLayers();
+    if (trackerPredictionLayer) trackerPredictionLayer.clearLayers();
+    if (!predictionLayer && !trackerPredictionLayer) return;
+    try {
+      const current = currentEventTime();
+      const now = current.instant;
+      const start = startTime();
+      const speed = Number($("speed").value);
+      const elapsed = (now.getTime() - start.getTime()) / 3600000;
+      const meters = prediction
+        ? prediction.meters
+        : expectedTeamMeters(now);
+      const markerText = prediction
+        ? text
+        : elapsed < 0
+          ? "De start is nog niet geweest; de lopers worden bij de start getoond."
+          : current.simulated
+            ? "Op wedstrijddag om " + clock(now) + ": lopers vermoedelijk rond km " +
+              (meters / 1000).toFixed(1).replace(".", ",") + " (" + formatSpeed(speed) + " sinds de start)."
+            : "Lopers vermoedelijk rond km " + (meters / 1000).toFixed(1).replace(".", ",") +
+              " om " + clock(now) + " (" + formatSpeed(speed) + " sinds de start).";
+      const point = core.pointAt(route, meters);
+      const icon = L.divIcon({
+        className: "supporter-prediction-icon",
+        html: '<span class="supporter-prediction-marker" aria-hidden="true">?</span>',
+        iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16]
+      });
+      for (const layer of [predictionLayer, trackerPredictionLayer].filter(Boolean)) {
+        L.marker(point, { icon, title: "Vermoedelijke positie lopers", zIndexOffset: 1000 })
+          .bindTooltip("Lopers verwacht", { permanent: true, direction: "top" })
+          .bindPopup(markerText).addTo(layer);
+      }
+    } catch (error) {
+      status("Verwachte teampositie niet bepaald: " + error.message, true);
+    }
+  }
+  function renderTracking() {
+    if (!trackerMap || !trackerLayer) return;
+    $("reset-observations").disabled = observations.length === 0 && !storageError;
+    const list = $("observations"); list.replaceChildren();
+    trackerLayer.clearLayers();
+    renderPrediction(null);
+    if (storageError) {
+      $("tracking-summary").textContent = "Waarnemingen konden niet worden gelezen: " + storageError.message;
+      $("save-observation").disabled = true;
+      return;
+    }
+    let metrics;
+    try { metrics = sup.trackMetrics(observations, startTime(), route.total); }
+    catch (error) { $("tracking-summary").textContent = "Tempo of finish niet berekend: " + error.message; return; }
+    if (!metrics.length) {
+      $("tracking-summary").textContent = "";
+    } else {
+      const latest = metrics.at(-1);
+      const prediction = sup.predictLocation(metrics, currentEventTime().instant, route.total);
+      renderPrediction(prediction);
+      const summary = element("div", undefined, "tracker-summary tracker-overview");
+      const details = element("div", undefined, "tracker-details");
+      details.append(element("p", latest.name + " · " + km(latest.meters) + " · " + clock(new Date(latest.observedAt))));
+      details.append(element("p", formatSpeed(latest.segmentSpeed) + " laatste · " + formatSpeed(latest.averageSpeed) + " gemiddeld"));
+      const finish = element("div", undefined, "tracker-finish");
+      finish.append(element("span", "Geschatte finish", "muted"));
+      finish.append(element("strong", latest.finishAt
+        ? WccShell.arrivalText(latest.finishAt, startTime()).replace(/^Finish /, "")
+        : "Nog niet geschat"));
+      summary.append(details, finish);
+      $("tracking-summary").replaceChildren(summary);
+    }
+    for (const [index, item] of metrics.entries()) {
+      const point = item.point || core.pointAt(route, item.meters);
+      const marker = L.circleMarker(point, {
+        radius: 8, color: "#fff", weight: 2, fillColor: "#1565c0", fillOpacity: .95
+      }).bindPopup(element("span", (index + 1) + ". " + item.name + " · " + km(item.meters) + " · " + fullTime(new Date(item.observedAt))))
+        .addTo(trackerLayer);
+      const row = element("li", undefined, "tracker-observation");
+      row.append(element("strong", (index + 1) + ". " + item.name));
+      row.append(element("p", km(item.meters) + " · " + fullTime(new Date(item.observedAt))));
+      row.append(element("p", "Traject " + formatSpeed(item.segmentSpeed) + " · gemiddeld " + formatSpeed(item.averageSpeed) +
+        (item.finishAt ? " · finish " + clock(item.finishAt) : "")));
+      const actions = element("div", undefined, "actions");
+      const remove = element("button", undefined, "tracker-delete"); remove.type = "button";
+      remove.setAttribute("aria-label", "Verwijder waarneming " + item.name);
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      remove.onclick = () => {
+        if (!window.confirm("Deze waarneming verwijderen?")) return;
+        try {
+          saveObservations(observations.filter(observation => observation.id !== item.id));
+          renderTracking();
+          status("Waarneming verwijderd.");
+        } catch (error) { status("Waarneming verwijderen mislukt: " + error.message, true); }
+      };
+      actions.append(remove); row.append(actions); list.append(row);
+      marker.on("click", () => { if (!trackerMap.getBounds().contains(point)) trackerMap.panTo(point); });
+    }
+    if (latestPrediction) {
+      const point = core.pointAt(route, latestPrediction.meters);
+      L.circleMarker(point, {
+        radius: 10, color: "#fff", weight: 3, fillColor: "#7b1fa2", fillOpacity: 1
+      }).bindPopup(predictionText(latestPrediction)).addTo(trackerLayer);
+    }
+  }
+  function resetObservations() {
+    if (!observations.length && !storageError) return;
+    if (!window.confirm("Alle opgeslagen waarnemingen verwijderen? Dit kan niet ongedaan worden gemaakt.")) return;
+    try {
+      localStorage.removeItem(observationsKey);
+      observations = [];
+      storageError = null;
+      clearEditor();
+      renderTracking();
+      status("Waarnemingen gewist.");
+    } catch (error) { status("Waarnemingen wissen mislukt: " + error.message, true); }
+  }
+  function saveObservation(event) {
+    event.preventDefault();
+    if (!selectedPlace) { status("Zoek en selecteer eerst een plaats.", true); return; }
+    try {
+      const observedAt = core.eventStart($("date").value, $("observation-time").value).toISOString();
+      const observation = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+        name: selectedPlace.name, meters: selectedPlace.meters, point: selectedPlace.point, observedAt
+      };
+      saveObservations([...observations, observation]);
+      clearEditor();
+      renderTracking();
+      status("Waarneming toegevoegd.");
+    } catch (error) { status("Waarneming niet opgeslagen: " + error.message, true); }
+  }
+  function useGps() {
+    const button = $("use-gps");
+    if (!navigator.geolocation) { status("GPS-locatie is niet beschikbaar in deze browser.", true); return; }
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    const resetButton = () => {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    };
+    try {
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        resetButton();
+        try {
+          const projected = core.projectGps(route, [coords.latitude, coords.longitude], coords.accuracy);
+          selectPlace({
+            name: "Eigen GPS-locatie",
+            meters: projected.meters,
+            point: projected.point,
+            gap: projected.gap
+          });
+          $("selected-place").textContent = "Eigen GPS-locatie · route " + km(projected.meters) +
+            " · GPS circa " + Math.round(projected.gap) + " m van de route (nauwkeurigheid ±" +
+            Math.round(coords.accuracy) + " m).";
+          status("GPS-punt staat op de route. Stel de waarnemingstijd in en sla op.");
+        } catch (error) { status("GPS-waarneming niet bruikbaar: " + error.message, true); }
+      }, error => {
+        resetButton();
+        const reasons = {
+          1: "Toestemming voor locatie is geweigerd.",
+          2: "De GPS-positie is niet beschikbaar.",
+          3: "De GPS-aanvraag duurde te lang."
+        };
+        status("GPS-locatie ophalen mislukt: " + (reasons[error.code] || error.message || "onbekende fout."), true);
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    } catch (error) {
+      resetButton();
+      status("GPS-aanvraag mislukt: " + error.message, true);
+    }
+  }
+  function chooseSegment(meters, note) {
+    segmentIndex = sup.segmentIndexAt(segments, meters);
+    $("segment").value = String(segmentIndex);
+    $("focus-note").textContent = note;
+    render();
+  }
+  function expectedTeamMeters(now = currentEventTime().instant) {
+    if (latestPrediction) return latestPrediction.meters;
+    return sup.expectedMeters(startTime(), now, Number($("speed").value), route.total);
+  }
+  function useTime(refreshPrediction = true) {
+    try {
+      if (refreshPrediction) renderTracking();
+      const current = currentEventTime();
+      const start = startTime(), speed = Number($("speed").value);
+      const elapsed = (current.instant.getTime() - start.getTime()) / 3600000;
+      const meters = expectedTeamMeters(current.instant);
+      const note = latestPrediction
+        ? "Team vermoedelijk rond km " + (meters / 1000).toFixed(1).replace(".", ",") +
+          " · " + formatSpeed(latestPrediction.speed) + " op basis van " + latestPrediction.basis + "."
+        : elapsed < 0 ? "De start is nog niet geweest; toont het begin van de route." :
+          current.simulated
+            ? "Op wedstrijddag om " + clock(current.instant) + " verwachten we het team rond km " +
+              (meters / 1000).toFixed(1).replace(".", ",") + " (" + formatSpeed(speed) + " sinds de start)."
+            : "Team nu rond km " + (meters / 1000).toFixed(1).replace(".", ",") +
+              " (" + formatSpeed(speed) + " sinds de start).";
+      chooseSegment(meters, note);
+      map.setView(core.pointAt(route, meters), 14);
+    } catch (error) { status(error.message, true); }
+  }
+  function requestLocationOnOpen() {
+    if (locationRequested) return;
+    locationRequested = true;
+    useLocation(false);
+  }
+  function useLocation(centerOnHere = true) {
+    if (!navigator.geolocation) { status("Locatie wordt niet ondersteund door deze browser.", true); return; }
+    if (centerOnHere) $("focus-note").textContent = "Locatie bepalen...";
+    try {
+      navigator.geolocation.getCurrentPosition(position => {
+        try {
+          const here = [position.coords.latitude, position.coords.longitude];
+          const projection = core.project(route, here);
+          if (hereMarker) hereMarker.remove();
+          hereMarker = L.circleMarker(here, { radius: 8, color: "#fff", weight: 3, fillColor: "#7b1fa2", fillOpacity: 1 })
+            .bindTooltip("Jij bent hier", { permanent: true, direction: "top" }).addTo(map);
+          if (centerOnHere) {
+            chooseSegment(projection.meters, projection.gap > 2000
+              ? "Je bent " + (projection.gap / 1000).toFixed(1).replace(".", ",") + " km van de route; toont het dichtstbijzijnde routedeel."
+              : "Je bent bij km " + (projection.meters / 1000).toFixed(1).replace(".", ",") + " van de route.");
+            map.setView(here, 14);
+          } else {
+            map.setView(core.pointAt(route, expectedTeamMeters()), 14);
+          }
+        } catch (error) {
+          if (centerOnHere) $("focus-note").textContent = "";
+          status("GPS-locatie op de kaart zetten mislukt: " + error.message, true);
+        }
+      }, error => {
+        if (centerOnHere) $("focus-note").textContent = "";
+        status("Locatie niet beschikbaar: " + error.message + ". Kies een routedeel of gebruik het verwachte tijdstip.", true);
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    } catch (error) {
+      if (centerOnHere) $("focus-note").textContent = "";
+      status("GPS-aanvraag mislukt: " + error.message, true);
+    }
+  }
+  function init() {
+    setSupporterView(new URL(location.href).searchParams.get("wcc-view"), false);
+    loadSettings();
+    try { loadObservations(); }
+    catch (error) { storageError = error; observations = []; status("Waarnemingen niet geladen: " + error.message, true); }
+    $("observation-time").value = defaultObservationTime();
+    $("save-observation").disabled = Boolean(storageError);
+    for (const [index, segment] of segments.entries()) {
+      const option = element("option", "Km " + Math.round(segment.from / 1000) + " - " + Math.round(segment.to / 1000)); option.value = String(index);
+      $("segment").append(option);
+    }
+    $("segment").onchange = () => { segmentIndex = Number($("segment").value); render(); };
+    $("known-hours").onchange = render;
+    $("use-location").onclick = useLocation; $("use-time").onclick = () => useTime();
+    for (const button of document.querySelectorAll("[data-kind]")) {
+      button.onclick = () => {
+        const kind = button.dataset.kind;
+        if (active.has(kind)) active.delete(kind); else active.add(kind);
+        button.setAttribute("aria-pressed", String(active.has(kind)));
+        render();
+      };
+    }
+    for (const id of ["date", "time", "speed"]) $(id).onchange = () => {
+      saveSettings();
+      render();
+      renderTracking();
+      if (currentView === "me") useTime(false);
+    };
+    $("prev").onclick = () => { if (segmentIndex > 0) { segmentIndex--; $("segment").value = segmentIndex; render(); } };
+    $("next").onclick = () => { if (segmentIndex < segments.length - 1) { segmentIndex++; $("segment").value = segmentIndex; render(); } };
+    $("place-search-form").onsubmit = event => {
+      event.preventDefault();
+      selectedPlace = null;
+      selectedLayer.clearLayers();
+      $("save-observation").disabled = true;
+      $("selected-place").textContent = "";
+      searchPlaces($("place-query").value);
+    };
+    $("place-query").oninput = () => {
+      selectedPlace = null;
+      selectedLayer.clearLayers();
+      $("save-observation").disabled = true;
+      $("selected-place").textContent = "";
+    };
+    $("use-gps").onclick = useGps;
+    $("observation-form").onsubmit = saveObservation;
+    $("reset-observations").onclick = resetObservations;
+    $("show-tracking").onclick = () => setSupporterView("they");
+    $("show-location").onclick = () => setSupporterView("me");
+    trackerMap = L.map("tracker-map");
+    WccShell.addMapLayers(trackerMap);
+    L.polyline(route.points, { color: "#d62828", weight: 4 }).addTo(trackerMap);
+    trackerLayer = L.layerGroup().addTo(trackerMap);
+    trackerPredictionLayer = L.layerGroup().addTo(trackerMap);
+    selectedLayer = L.layerGroup().addTo(trackerMap);
+    try {
+      const meters = expectedTeamMeters();
+      trackerMap.setView(core.pointAt(route, meters), 14);
+    } catch (error) {
+      trackerMap.setView(route.points[0], 14);
+      status("Verwachte kaartpositie niet bepaald: " + error.message, true);
+    }
+    map = L.map("map");
+    WccShell.addMapLayers(map);
+    L.polyline(route.points, { color: "#d62828", weight: 4 }).addTo(map);
+    markerLayer = L.layerGroup().addTo(map);
+    predictionLayer = L.layerGroup().addTo(map);
+    $("data-note").textContent = "OSM-gegevens van " + data.fetched + ": " + items.length + " plekken binnen 400 m van de route.";
+    renderTracking();
+    useTime(false);
+    if (currentView === "me") requestLocationOnOpen();
+    if (currentView === "me") requestAnimationFrame(() => { map.invalidateSize(); useTime(false); });
+    window.setInterval(renderTracking, 60000);
+    document.addEventListener("wcc-app-open", () => {
+      trackerMap.invalidateSize(); renderTracking();
+      if (currentView === "me") { map.invalidateSize(); useTime(false); }
+    });
+  }
+  try { init(); } catch (error) { status("Supporterpagina niet geladen: " + error.message, true); throw error; }
+})();

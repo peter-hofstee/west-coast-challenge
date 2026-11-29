@@ -18,6 +18,7 @@ html[data-theme="dark"] {
   --cp-accent-hover: #ff7c2e;
 }
 body { font: 14px/1.5 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif; }
+.time-24h { font-variant-numeric: tabular-nums; }
 html[data-view="mobile"] body { max-width: 480px; margin: 0 auto; box-shadow: none; }
 html[data-view="desktop"] body { max-width: none; }
 header, html[data-view="mobile"] header { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; padding: 10px 12px; gap: 8px; }

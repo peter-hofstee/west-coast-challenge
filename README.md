@@ -13,9 +13,10 @@ ingebouwd als MP4/H.264 en spelen zonder geluid, ook bij lokaal openen.
 De home toont `12 december 2026 · 04:30`, een live-afteller zonder "Nog",
 de WCC-website als URL en klein `© 2026 Peter Hofstee - fouten voorbehouden.`
 Een schakelaar kiest **Deelnemer** (standaard, beveelt de **Wisselplanner** aan) of
-**Supporter** (beveelt **Strandadvies** aan). De rol wordt onthouden (`wcc-role-v1`) en
-de bijbehorende knop wordt gemarkeerd. De startpagina wacht op een keuze: de
-knoppen **Strandadvies** en **Wisselplanner** openen direct.
+**Supporter** (beveelt **Waar zijn ze?** aan). De rol wordt onthouden (`wcc-role-v1`) en
+de bijbehorende knop wordt gemarkeerd. De startpagina wacht op een keuze:
+Deelnemer ziet **Strandadvies** en **Wisselplanner**; Supporter ziet alleen
+**Waar zijn ze?**.
 Een onderdeel openen verandert je rolkeuze niet. Bij wisselen tussen lokale
 HTML-bestanden wordt de rol via `wcc-role` overgedragen, bewaard en vervolgens
 uit de URL verwijderd, net als de kaartlaag. De website-URL en copyrightregel
@@ -52,6 +53,42 @@ de SIL Open Font License, zodat de vormgeving zonder internet werkt.
 Dit is een persoonlijke planner, niet de officiele evenementapp; foto's en logo's
 van de site zijn niet overgenomen. Licht/donker volgt de browservoorkeur en kan
 worden ingesteld met `?scoutTheme=light` of `?scoutTheme=dark`.
+
+## Voor de supporter
+
+De supporter-startpagina biedt **Waar zijn ze?** en **Waar ben ik?**.
+**Waar zijn ze?** laat een passage vastleggen door een plaats langs de route te
+zoeken of de GPS-speld naast het zoekveld te gebruiken. De kaart zoomt bij openen
+in op de verwachte positie vanaf de starttijd, standaard met 10 km/u. Tijdvelden
+gebruiken overal de 24-uursnotatie (`16:03`).
+Op beide kaarten staat de vermoedelijke loperspositie met een vraagteken; vóór
+de wedstrijddag gebruikt de voorspelling de huidige lokale kloktijd op de
+wedstrijddag. Vóór de start staat de markering op de startpositie. Het is een
+schatting, geen GPS-waarneming.
+
+Waarnemingen worden op het dichtstbijzijnde punt van de GPX-route geprojecteerd,
+in `wcc-route-observations-v1` lokaal opgeslagen en kunnen per punt met een
+kruisje of in één keer met **Reset waarnemingen** worden verwijderd. De lijst
+toont tempo sinds de vorige waarneming en het gemiddelde sinds de start. Na een
+waarneming kan de actuele positie worden geschat met het tempo van het laatste
+traject; met één waarneming gebruikt de app het gemiddelde sinds de start. De
+schatting stopt bij de finish en verschijnt alleen nadat de waarnemingstijd is
+verstreken.
+
+**Waar ben ik?** toont voorzieningen, parkeerplaatsen en strandopgangen in het
+gekozen routedeel. Bij het openen vraagt de browser om de actuele GPS-locatie; de
+kaart blijft gericht op de verwachte teampositie en toont daarnaast je eigen
+locatie. **Bij mijn locatie** centreert de kaart desgewenst op jou. Zonder
+waarnemingen wordt de verwachte positie berekend vanaf de starttijd en het
+ingestelde tempo; met waarnemingen gebruikt de kaart de actuele teamschatting.
+Routes naar parkeerplaatsen openen met de auto; strandopgangen openen te voet.
+Strandopgangen binnen 100 meter van elkaar worden samengevoegd; de toegang die
+het dichtst bij de route ligt blijft staan.
+
+Waarnemingen blijven alleen in de lokale browser opgeslagen en synchroniseren
+niet met andere supporters of apparaten. De eigen locatie wordt alleen opgehaald
+na de toestemmingsvraag bij het openen van **Waar ben ik?** of na een tik op
+**Bij mijn locatie**. Dit is geen automatische LiveTrack/Garmin-koppeling.
 
 ## Voor de fietser
 
@@ -376,8 +413,9 @@ De Garmin-route is afkomstig uit `COURSE_525957993.gpx` (22 oktober 2026).
 
 De gemeenschappelijke logica en vormgeving staan in [wcc-shell.js](wcc-shell.js)
 en [wcc-shell.css](wcc-shell.css). Voer na wijzigingen vanuit deze map
-`node sync-shell.cjs` uit om beide HTML-pagina's bij te werken. Het script bouwt
-de gedeelde bron en video in; de HTML-bestanden blijven zelfstandig bruikbaar.
+`node sync-shell.cjs` uit om de gedeelde HTML-pagina's bij te werken en
+`supporter.html` opnieuw te bouwen. Het script bouwt de gedeelde bron en video in;
+de HTML-bestanden blijven zelfstandig bruikbaar.
 De `route-core` komt uit `index.html`; de `beach-core`, knelpuntbeschrijvingen en
 extra opganggegevens komen uit `strandknelpunten.html`. Hetzelfde script neemt
 die bronnen in beide pagina's op. Bewerk deze gedeelde blokken in hun bronpagina,

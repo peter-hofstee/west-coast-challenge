@@ -9,8 +9,8 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
   const storage = new Map(Object.entries(values)), timers = [], notices = [];
   const intervals = [];
   const node = (tagName = "DIV") => ({
-    tagName, inert: false, open: false, dataset: {}, textContent: "",
-    attributes: {}, classList: { toggle() {}, add() {} }, setAttribute(key, value) { this.attributes[key] = value; }, append() {}, prepend() {}, after() {}, focus() {},
+    tagName, inert: false, open: false, hidden: false, dataset: {}, textContent: "",
+    attributes: {}, classList: { values: {}, toggle(key, value) { this.values[key] = value; }, add() {} }, setAttribute(key, value) { this.attributes[key] = value; }, append() {}, prepend() {}, after() {}, focus() {},
     addEventListener() {}, showModal() { this.open = true; }, close() { this.open = false; }
   });
   const header = node("HEADER"), main = node("MAIN"), menu = node("DIALOG"), screen = node(), countdown = node();
@@ -22,7 +22,12 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     play() { this.plays++; return Promise.resolve(); }
   };
   const title = node(), toggle = node();
-  const choices = ["wisselplanner", "strandadvies"].map(id => ({ ...node(), dataset: { wccChoice: id } }));
+  const choices = [
+    { id: "wisselplanner", role: "deelnemer" },
+    { id: "strandadvies", role: "deelnemer" },
+    { id: "supporter", role: "supporter" },
+    { id: "supporter-location", role: "supporter" }
+  ].map(({ id, role }) => ({ ...node(), dataset: { wccChoice: id, wccOnly: role } }));
   const roles = ["deelnemer", "supporter"].map(role => ({ ...node(), dataset: { wccRole: role } }));
   const elements = { "startup-screen": screen, "menu": menu, "toggle": toggle, "startup-countdown": countdown };
   menu.querySelector = () => node();
@@ -47,6 +52,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
       },
       querySelectorAll(selector) {
         if (selector === "[data-wcc-choice]") return choices;
+        if (selector === "[data-wcc-only]") return choices;
         if (selector === "[data-wcc-role]") return roles;
         if (selector === "dialog[open]") return menu.open ? [menu] : [];
         return [{ ...node(), set textContent(message) { notices.push(message); } }];
@@ -116,6 +122,31 @@ test("startup waits for a choice; the toggle only saves the role and Home stays 
   assert.equal(h.context.location.assigned, undefined);
 });
 
+test("supporter home offers Waar zijn ze? and Waar ben ik?", () => {
+  const h = harness({ "wcc-role-v1": "supporter" }, "file:///C:/wcc/supporter.html");
+  h.shell.init("supporter", "menu", "toggle");
+  assert.equal(h.choices[0].hidden, true);
+  assert.equal(h.choices[1].hidden, true);
+  assert.equal(h.choices[2].hidden, false);
+  assert.equal(h.choices[2].classList.values.recommended, true);
+  assert.equal(h.choices[3].hidden, false);
+  assert.equal(h.choices[3].classList.values.recommended, false);
+  h.roles[0].onclick();
+  assert.equal(h.choices[0].hidden, false);
+  assert.equal(h.choices[1].hidden, false);
+  assert.equal(h.choices[2].hidden, true);
+  assert.equal(h.choices[3].hidden, true);
+});
+
+test("Waar ben ik? opens the supporter locations view", () => {
+  const h = harness({ "wcc-role-v1": "supporter" }, "file:///C:/wcc/supporter.html");
+  h.shell.init("supporter", "menu", "toggle");
+  h.choices[3].onclick();
+  const url = new URL(h.context.location.assigned);
+  assert.equal(url.pathname, "/C:/wcc/supporter.html");
+  assert.equal(url.searchParams.get("wcc-view"), "me");
+});
+
 test("opening an app preserves the explicitly selected role", () => {
   const h = harness({}, "file:///C:/wcc/index.html");
   h.shell.init("wisselplanner", "menu", "toggle");
@@ -143,7 +174,7 @@ test("supporter preference is transferred to another local page and restored on 
 });
 
 test("choosing an app transfers the map layer across local HTML files", () => {
-  const h = harness({ "wcc-map-layer-v1": "luchtfoto" });
+  const h = harness({ "wcc-map-layer-v2": "luchtfoto" });
   h.shell.init("strandadvies", "menu", "toggle");
   h.choices[0].onclick();
   const url = new URL(h.context.location.assigned);
@@ -155,7 +186,7 @@ test("choosing an app transfers the map layer across local HTML files", () => {
 test("an incoming app choice avoids a startup loop and persists the transferred imagery preference", () => {
   const h = harness({}, "file:///C:/wcc/index.html?wcc-open=1&wcc-layer=luchtfoto&scoutTheme=dark");
   h.shell.init("wisselplanner", "menu", "toggle");
-  assert.equal(h.storage.get("wcc-map-layer-v1"), "luchtfoto");
+  assert.equal(h.storage.get("wcc-map-layer-v2"), "luchtfoto");
   assert.equal(h.storage.get("wcc-role-v1"), "deelnemer");
   assert.equal(h.main.inert, false);
   assert.equal(h.timers.length, 0);
@@ -164,7 +195,7 @@ test("an incoming app choice avoids a startup loop and persists the transferred 
 });
 
 test("map layers restore imagery, save changes and use padded WMTS zoom identifiers", () => {
-  const h = harness({ "wcc-map-layer-v1": "luchtfoto" }), layers = [], events = {};
+  const h = harness({ "wcc-map-layer-v2": "luchtfoto" }), layers = [], events = {};
   let active, collapsed = false;
   h.context.L = {
     tileLayer(url, options) {
@@ -180,8 +211,25 @@ test("map layers restore imagery, save changes and use padded WMTS zoom identifi
   assert.equal(active, layers[1]);
   assert.equal(layers[1].options.matrix({ z: 9 }), "09");
   events.baselayerchange({ layer: layers[0] });
-  assert.equal(h.storage.get("wcc-map-layer-v1"), "kaart");
+  assert.equal(h.storage.get("wcc-map-layer-v2"), "kaart");
   assert.equal(collapsed, true);
+});
+
+test("map layers default to imagery when no layer preference is saved", () => {
+  const h = harness(), layers = [];
+  let active;
+  h.context.L = {
+    tileLayer(url, options) {
+      const layer = { url, options, on() {}, addTo() { active = this; } };
+      layers.push(layer); return layer;
+    },
+    control: { layers: () => ({
+      addTo() { return this; }, getContainer: () => ({ querySelector: () => h.node() }),
+      collapse() {}
+    }) }
+  };
+  h.shell.addMapLayers({ on() {} });
+  assert.equal(active, layers[1]);
 });
 
 test("invalid stored choices are reported and require a fresh choice", () => {

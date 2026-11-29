@@ -2,9 +2,11 @@
 globalThis.WccShell = (() => {
   const apps = {
     strandadvies: { name: "Strandadvies", file: "strandknelpunten.html", role: "supporter" },
-    wisselplanner: { name: "Wisselplanner", file: "index.html", role: "deelnemer" }
+    wisselplanner: { name: "Wisselplanner", file: "index.html", role: "deelnemer" },
+    supporter: { name: "Waar zijn ze?", file: "supporter.html", role: "supporter", view: "they" },
+    "supporter-location": { name: "Waar ben ik?", file: "supporter.html", role: "supporter", view: "me" }
   };
-  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v1";
+  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v2";
   let currentApp, menu, timer;
   const startTime = new Date("2026-12-12T04:30:00+01:00").getTime();
 
@@ -35,7 +37,10 @@ globalThis.WccShell = (() => {
     video.addEventListener("ended", () => {
       index = (index + 1) % sources.length;
       video.src = sources[index];
-      video.play().catch(error => report("Homevideo " + (index + 1) + " kon niet starten: " + error.message));
+      video.play().catch(error => {
+        if (error.name === "AbortError" || error.name === "NotAllowedError") return;
+        report("Homevideo " + (index + 1) + " kon niet starten: " + error.message);
+      });
     });
     video.addEventListener("error", () => report("Homevideo " + (index + 1) + " kon niet worden afgespeeld."));
   }
@@ -65,6 +70,7 @@ globalThis.WccShell = (() => {
     url.searchParams.set("wcc-open", "1");
     url.searchParams.set("wcc-layer", layer);
     url.searchParams.set("wcc-role", role);
+    if (apps[id].view) url.searchParams.set("wcc-view", apps[id].view);
     const theme = new URL(href).searchParams.get("scoutTheme");
     if (theme === "light" || theme === "dark") url.searchParams.set("scoutTheme", theme);
     return url.href;
@@ -90,11 +96,17 @@ globalThis.WccShell = (() => {
       location.assign(destination(id, read(layerKey, ["kaart", "luchtfoto"]) || "kaart", location.href, role));
     }
   }
-  const appForRole = role => Object.keys(apps).find(id => apps[id].role === role);
+  function setCurrentApp(id) {
+    if (!apps[id]) throw new Error("Onbekend onderdeel.");
+    currentApp = id;
+    document.documentElement.dataset.wccApp = id;
+  }
+  const appForRole = role => role === "supporter" ? "supporter" : "wisselplanner";
   function showRole(role) {
     for (const button of document.querySelectorAll("[data-wcc-role]")) {
       button.setAttribute("aria-pressed", String(button.dataset.wccRole === role));
     }
+    for (const button of document.querySelectorAll("[data-wcc-only]")) button.hidden = button.dataset.wccOnly !== role;
     for (const button of document.querySelectorAll("[data-wcc-choice]")) {
       button.classList.toggle("recommended", button.dataset.wccChoice === appForRole(role));
     }
@@ -186,7 +198,7 @@ globalThis.WccShell = (() => {
         }
       });
     }
-    (read(layerKey, ["kaart", "luchtfoto"]) === "luchtfoto" ? aerial : street).addTo(map);
+    (read(layerKey, ["kaart", "luchtfoto"]) === "kaart" ? street : aerial).addTo(map);
     const control = L.control.layers({ Kaart: street, Luchtfoto: aerial }, null, { position: "topright", collapsed: true }).addTo(map);
     const toggle = control.getContainer().querySelector(".leaflet-control-layers-toggle");
     toggle.title = "Kaartlagen"; toggle.setAttribute("aria-label", "Kaartlagen");
@@ -224,5 +236,5 @@ globalThis.WccShell = (() => {
     icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>';
     return icon;
   }
-  return { init, home, addMapLayers, destination, positionMarker, arrivalText, darkIcon };
+  return { init, home, setCurrentApp, addMapLayers, destination, positionMarker, arrivalText, darkIcon };
 })();

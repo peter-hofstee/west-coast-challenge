@@ -35,8 +35,10 @@ const startupCopy = `<div class="startup-copy">
         <button type="button" data-wcc-role="supporter" aria-pressed="false">Supporter</button>
       </div>
       <div class="start-choices">
-        <button type="button" data-wcc-choice="strandadvies"><strong>Strandadvies</strong><small>Knelpunten en opgangen</small></button>
-        <button type="button" data-wcc-choice="wisselplanner"><strong>Wisselplanner</strong><small>Wisselen en elkaar terugvinden</small></button>
+        <button type="button" data-wcc-choice="strandadvies" data-wcc-only="deelnemer"><strong>Strandadvies</strong><small>Knelpunten en opgangen</small></button>
+        <button type="button" data-wcc-choice="wisselplanner" data-wcc-only="deelnemer"><strong>Wisselplanner</strong><small>Wisselen en elkaar terugvinden</small></button>
+        <button type="button" data-wcc-choice="supporter" data-wcc-only="supporter" hidden><strong>Waar zijn ze?</strong><small>Passages, tempo en verwachte finish</small></button>
+        <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
       </div>
       <p id="wcc-message" role="status"></p>
     </div>
@@ -70,3 +72,4 @@ for (const file of ["strandknelpunten.html", "index.html"]) {
   fs.writeFileSync(target, html);
   console.log("Updated shared interface in " + file);
 }
+require("./build-supporter.cjs");

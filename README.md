@@ -95,9 +95,20 @@ Er is geen knop meer om WCC op het startscherm te zetten; dat kan nog via de
 browser zelf. Alle app-pagina's delen hetzelfde manifest en startschermicoon.
 Installeren maakt de kaarttegels niet offline beschikbaar.
 
+Na een nieuwe publicatie ververst de app zichzelf. `node sync-shell.cjs` geeft
+alle drie de apps een build-versie (hash van de inhoud) en schrijft die naar
+`version.json`. Online controleert de app dat bestand bij openen, bij terugkeer
+naar de app en elke 5 minuten zonder cache. Bij een nieuwe versie herlaadt hij
+één keer met `?v=<versie>`, zodat ook een gecachte startschermapp de nieuwe
+versie krijgt. Hij wacht zolang je typt of een venster open hebt. Een lokaal
+geopend bestand controleert niets.
+
 De vormgeving sluit aan bij de [West Coast Challenge-website](https://www.westcoastchallenge.nl/):
 donker inktkleurig, oranje accent, papierkleurige achtergrond, hoekige knoppen en
-Archivo / Archivo Black / Oswald. De lettertypen zijn lokaal ingebouwd, inclusief
+Archivo / Archivo Black / Oswald. Oranje heeft één betekenis: merk, hoofdactie of
+huidige keuze. Je ziet het in de oranje lijn onder de kopbalk, gevulde gekozen
+knoppen (rol, afstand, supporterweergave, huidig onderdeel in het menu), de
+hoofdactie per scherm, de navigatie-icoontjes en de uitklappijltjes. De lettertypen zijn lokaal ingebouwd, inclusief
 de SIL Open Font License, zodat de vormgeving zonder internet werkt.
 Dit is een persoonlijke planner, niet de officiele evenementapp; foto's en logo's
 van de site zijn niet overgenomen. Licht/donker volgt de browservoorkeur en kan

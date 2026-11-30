@@ -122,12 +122,30 @@ test("countdown omits the word 'Nog' and stops after the event start", () => {
   assert.equal(h.countdown.textContent, "De start is geweest.");
 });
 
+test("a newer deployed version reloads once with a cache-busting URL", async () => {
+  const h = harness({ "wcc-about-seen-v1": "1" }, "https://example.test/wcc/index.html");
+  const find = h.context.document.querySelector;
+  h.context.document.querySelector = selector => selector === 'meta[name="wcc-version"]' ? { content: "old" } : find(selector);
+  const requests = [];
+  h.context.fetch = (url, options) => { requests.push([url, options.cache]); return Promise.resolve({ ok: true, json: () => ({ version: "new" }) }); };
+  h.context.location.replace = function (url) { this.replaced = url; };
+  h.shell.init("wisselplanner", "menu", "toggle");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(requests[0][0], /^version\.json\?t=\d+$/);
+  assert.equal(requests[0][1], "no-store");
+  assert.equal(new URL(h.context.location.replaced).searchParams.get("v"), "new");
+  h.context.location.replaced = undefined;
+  h.intervals.find(timer => timer.delay === 5 * 60 * 1000).fn();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.context.location.replaced, undefined);
+});
+
 test("startup waits for a choice; the toggle only saves the role and Home stays open", () => {
   const h = harness({ "wcc-about-seen-v1": "1" }, "file:///C:/wcc/index.html");
   h.shell.init("wisselplanner", "menu", "toggle");
   assert.equal(h.main.inert, true);
   assert.equal(h.timers.length, 0);
-  assert.equal(h.intervals.length, 1);
+  assert.equal(h.intervals.length, 2);
   h.roles[1].onclick();
   assert.equal(h.storage.get("wcc-role-v1"), "supporter");
   assert.equal(h.timers.length, 0);

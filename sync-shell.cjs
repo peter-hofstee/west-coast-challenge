@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const js = fs.readFileSync(path.join(__dirname, "wcc-shell.js"), "utf8");
 const css = fs.readFileSync(path.join(__dirname, "wcc-shell.css"), "utf8");
-const routeCore = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").match(/<script id="route-core">([\s\S]*?)<\/script>/)?.[1];
+const routeCore = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").match(/<script id="route-core">([\s\S]*?)<\/script>/)?.[1]?.replace(/^\r?\n/, "");
 if (!routeCore) throw new Error("Route core missing in index.html.");
 const beachHtml = fs.readFileSync(path.join(__dirname, "strandknelpunten.html"), "utf8");
 const beachSources = ["beach-core", "embedded-walking-accesses", "embedded-coastal-accesses"].map(id => {
@@ -100,7 +100,7 @@ for (const file of ["strandknelpunten.html", "index.html"]) {
   const target = path.join(__dirname, file);
   let html = fs.readFileSync(target, "utf8");
   html = html.replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\s*/g, "")
-    .replace(/<meta name="apple-mobile-web-app-capable"[^>]*>\s*/g, "");
+    .replace(/<meta name="(?:apple-mobile-web-app-capable|wcc-version)"[^>]*>\s*/g, "");
   html = html.replace("</head>", '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icon-192.png?v=2">\n<meta name="apple-mobile-web-app-capable" content="yes">\n</head>');
   for (const [id, content] of beachSources) {
     const pattern = new RegExp(`(<script id="${id}"[^>]*>)[\\s\\S]*?(</script>)`);
@@ -123,3 +123,15 @@ for (const file of ["strandknelpunten.html", "index.html"]) {
   console.log("Updated shared interface in " + file);
 }
 require("./build-supporter.cjs");
+// Content-hash build version: the apps compare it with version.json to reload after a new deploy.
+const appFiles = ["index.html", "strandknelpunten.html", "supporter.html"];
+const versionMeta = /<meta name="wcc-version"[^>]*>\s*/g;
+const appPages = appFiles.map(file => fs.readFileSync(path.join(__dirname, file), "utf8").replace(versionMeta, ""));
+const hash = require("node:crypto").createHash("sha256");
+for (const page of appPages) hash.update(page);
+const version = hash.digest("hex").slice(0, 12);
+appFiles.forEach((file, index) => {
+  fs.writeFileSync(path.join(__dirname, file), appPages[index].replace("</head>", `<meta name="wcc-version" content="${version}">\n</head>`));
+});
+fs.writeFileSync(path.join(__dirname, "version.json"), JSON.stringify({ version }) + "\n");
+console.log("Build version " + version);

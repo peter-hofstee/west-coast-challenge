@@ -224,6 +224,22 @@ globalThis.WccShell = (() => {
       pressed = null;
     });
   }
+  function checkForUpdate() {
+    const current = document.querySelector('meta[name="wcc-version"]')?.content;
+    if (!current || !/^https?:$/.test(new URL(location.href).protocol) || typeof fetch !== "function") return Promise.resolve();
+    return fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        const latest = data?.version;
+        if (!latest || latest === current || sessionStorage.getItem("wcc-reloaded") === latest) return;
+        // Do not interrupt typing or an open dialog; the next check retries.
+        if (document.querySelector("dialog[open]") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") && document.activeElement.type !== "range") return;
+        sessionStorage.setItem("wcc-reloaded", latest);
+        const url = new URL(location.href); url.searchParams.set("v", latest);
+        location.replace(url.href);
+      })
+      .catch(() => {});
+  }
   function init(id, menuId, toggleId) {
     if (!apps[id]) throw new Error("Onbekend WCC-onderdeel.");
     const courseParam = new URL(location.href).searchParams.get("wcc-course");
@@ -235,6 +251,9 @@ globalThis.WccShell = (() => {
     updateCountdown();
     setInterval(updateCountdown, 1000);
     addEventListener("resize", layoutTrackIcons);
+    checkForUpdate();
+    setInterval(checkForUpdate, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
     currentApp = id;
     document.documentElement.dataset.wccApp = id;
     menu = document.getElementById(menuId);

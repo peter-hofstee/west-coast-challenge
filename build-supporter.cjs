@@ -37,7 +37,7 @@ const body = `${header}
       <h2 id="tracking-title">Waar zijn ze?</h2>
       <p id="tracking-basis" class="muted tracking-basis"></p>
       <div id="tracker-map"></div>
-      <button id="open-observation" class="observation-open" type="button">Geef waarneming door</button>
+      <button id="open-observation" class="observation-open primary" type="button">Geef waarneming door</button>
       <p id="tracking-summary" class="muted" aria-live="polite"></p>
       <ol id="observations" class="tracker-observations"></ol>
       <button id="reset-observations" class="tracker-reset" type="button" hidden>Reset waarnemingen</button>
@@ -152,7 +152,7 @@ const style = `<style id="supporter-style">
 #tracker-map { height: min(60vh, 520px); min-height: 320px; }
 #tracker-map { margin: 0 0 12px; }
 .supporter-views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px auto; width: min(460px, calc(100% - 24px)); }
-.supporter-views button[aria-pressed="true"] { border-color: var(--cp-accent); font-weight: 700; }
+.supporter-views button[aria-pressed="true"] { border-color: var(--cp-accent); background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
 #tracking-view[hidden], #location-view[hidden] { display: none; }
 #location-options-dialog { width: min(520px, calc(100% - 24px)); max-width: min(520px, calc(100% - 24px)); }
 #location-options-form { display: grid; gap: 8px; max-height: 72vh; overflow-y: auto; }

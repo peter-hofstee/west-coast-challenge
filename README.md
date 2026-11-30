@@ -16,10 +16,11 @@ Rechtsboven opent een klein info-icoon **Over deze app**: het idee van Peter &
 Lennart als deelnemers, wat elk onderdeel doet en dat dit geen officiële WCC-app is.
 Bij het eerste bezoek verschijnt deze uitleg één seconde en krimpt dan naar het icoon.
 Elk venster in de apps sluit met de sluitknop, Escape of een klik buiten het venster.
-Een schakelaar kiest **Deelnemer** (standaard) of **Supporter** (beveelt **Waar zijn ze?**
-aan). Voor Deelnemer hangt de aanbeveling af van de datum: tot 12 december 2026
-00:00 (Nederlandse tijd) is dat **Voorbereiden**, vanaf de wedstrijddag **Onderweg**. De rol wordt onthouden (`wcc-role-v1`) en
-de bijbehorende knop wordt gemarkeerd. De startpagina wacht op een keuze:
+Een schakelaar kiest **Deelnemer** (standaard) of **Supporter**. De rol wordt
+onthouden (`wcc-role-v1`), ook na herladen en bij wisselen tussen de apps. De
+onderdelen krijgen geen extra kader; alleen de focus staat bij Deelnemer tot
+12 december 2026 00:00 (Nederlandse tijd) op **Voorbereiden** en vanaf de
+wedstrijddag op **Onderweg**. De startpagina wacht op een keuze:
 Deelnemer ziet **Voorbereiden** (knelpunten, hoogwater en opgangen per stuk;
 `strandknelpunten.html`) en **Onderweg** (volgende wissel, opgang en navigatie;
 `index.html`); Supporter ziet alleen

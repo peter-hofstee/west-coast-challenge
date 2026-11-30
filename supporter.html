@@ -1211,7 +1211,6 @@ header h1 { margin-inline-end: auto; min-width: 0; }
 .role-toggle [aria-pressed="true"] { background: var(--cp-accent); color: var(--cp-accent-fg); }
 .start-choices { display: grid; gap: 12px; margin-top: 16px; }
 .start-choices button { display: grid; gap: 4px; width: 100%; min-height: 72px; padding: 12px; background: var(--cp-surface); color: var(--cp-text); border: 1px solid var(--cp-border); text-transform: none; }
-.start-choices .recommended { border-color: var(--cp-accent); border-width: 2px; }
 .start-choices strong { font: 400 22px/1.2 "Oswald", "Segoe UI", sans-serif; }
 .start-choices small { font: 13px/1.5 "Segoe UI", sans-serif; color: var(--cp-text-muted); }
 #wcc-message { margin: 16px 0 0; font-size: 13px; }
@@ -1498,9 +1497,6 @@ globalThis.WccShell = (() => {
       button.setAttribute("aria-pressed", String(button.dataset.wccRole === role));
     }
     for (const button of document.querySelectorAll("[data-wcc-only]")) button.hidden = button.dataset.wccOnly !== role;
-    for (const button of document.querySelectorAll("[data-wcc-choice]")) {
-      button.classList.toggle("recommended", button.dataset.wccChoice === appForRole(role));
-    }
   }
   function selectRole(role) {
     write(roleKey, role); showRole(role);
@@ -2181,7 +2177,7 @@ globalThis.WccShell = (() => {
 .supporter-kind { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
 @media (max-width: 560px) { .tracker-overview { grid-template-columns: 1fr; } }
 </style>
-<meta name="wcc-version" content="e3e5e0c5a08e">
+<meta name="wcc-version" content="88c8100c3a17">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">

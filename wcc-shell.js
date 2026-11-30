@@ -196,9 +196,6 @@ globalThis.WccShell = (() => {
       button.setAttribute("aria-pressed", String(button.dataset.wccRole === role));
     }
     for (const button of document.querySelectorAll("[data-wcc-only]")) button.hidden = button.dataset.wccOnly !== role;
-    for (const button of document.querySelectorAll("[data-wcc-choice]")) {
-      button.classList.toggle("recommended", button.dataset.wccChoice === appForRole(role));
-    }
   }
   function selectRole(role) {
     write(roleKey, role); showRole(role);

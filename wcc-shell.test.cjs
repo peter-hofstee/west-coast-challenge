@@ -159,14 +159,29 @@ test("supporter home offers Waar zijn ze? and Waar ben ik?", () => {
   assert.equal(h.choices[0].hidden, true);
   assert.equal(h.choices[1].hidden, true);
   assert.equal(h.choices[2].hidden, false);
-  assert.equal(h.choices[2].classList.values.recommended, true);
   assert.equal(h.choices[3].hidden, false);
-  assert.equal(h.choices[3].classList.values.recommended, false);
+  assert.equal(h.choices[2].classList.values.recommended, undefined, "no highlighted frame");
   h.roles[0].onclick();
   assert.equal(h.choices[0].hidden, false);
   assert.equal(h.choices[1].hidden, false);
   assert.equal(h.choices[2].hidden, true);
   assert.equal(h.choices[3].hidden, true);
+  assert.equal(h.storage.get("wcc-role-v1"), "deelnemer");
+  const reopened = harness(Object.fromEntries(h.storage), "file:///C:/wcc/supporter.html");
+  reopened.shell.init("supporter", "menu", "toggle");
+  assert.equal(reopened.roles[0].attributes["aria-pressed"], "true", "the chosen role is remembered");
+});
+
+test("participant home focuses Voorbereiden before race day and Onderweg from race day", () => {
+  const before = harness({}, "file:///C:/wcc/index.html", Date.parse("2026-12-11T23:59:00+01:00"));
+  let focused = null;
+  for (const choice of before.choices) choice.focus = () => { focused = choice.dataset.wccChoice; };
+  before.shell.init("wisselplanner", "menu", "toggle");
+  assert.equal(focused, "strandadvies");
+  const raceDay = harness({}, "file:///C:/wcc/index.html", Date.parse("2026-12-12T00:00:00+01:00"));
+  for (const choice of raceDay.choices) choice.focus = () => { focused = choice.dataset.wccChoice; };
+  raceDay.shell.init("wisselplanner", "menu", "toggle");
+  assert.equal(focused, "wisselplanner");
 });
 
 test("participant routes start at the estimated position before race day and at live GPS from race day", () => {
@@ -214,17 +229,6 @@ test("Over deze app appears briefly on the first Home visit only", () => {
   const opened = harness({}, "file:///C:/wcc/index.html?wcc-open=1");
   opened.shell.init("wisselplanner", "menu", "toggle");
   assert.equal(opened.about.open, false);
-});
-
-test("participant home recommends Voorbereiden before race day and Onderweg from race day", () => {
-  const before = harness({}, "file:///C:/wcc/index.html", Date.parse("2026-12-11T23:59:00+01:00"));
-  before.shell.init("wisselplanner", "menu", "toggle");
-  assert.equal(before.choices[1].classList.values.recommended, true);
-  assert.equal(before.choices[0].classList.values.recommended, false);
-  const raceDay = harness({}, "file:///C:/wcc/index.html", Date.parse("2026-12-12T00:00:00+01:00"));
-  raceDay.shell.init("wisselplanner", "menu", "toggle");
-  assert.equal(raceDay.choices[0].classList.values.recommended, true);
-  assert.equal(raceDay.choices[1].classList.values.recommended, false);
 });
 
 test("Onderweg opens a knelpunt in Voorbereiden once and strips it from the address", () => {

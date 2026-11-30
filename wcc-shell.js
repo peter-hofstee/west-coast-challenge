@@ -234,6 +234,7 @@ globalThis.WccShell = (() => {
     initVideos();
     updateCountdown();
     setInterval(updateCountdown, 1000);
+    addEventListener("resize", layoutTrackIcons);
     currentApp = id;
     document.documentElement.dataset.wccApp = id;
     menu = document.getElementById(menuId);
@@ -608,6 +609,23 @@ globalThis.WccShell = (() => {
         km.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " · wij ~" + clockText(Math.round(arrival)) + (missed ? " · te laat" : "");
       icon.title = text; icon.setAttribute("aria-label", text);
     }
+    const startIcon = document.getElementById("wcc-home-start");
+    if (startIcon) {
+      const text = "Start " + clockText(amsterdamMinutes(start)) + " · " + current.place;
+      startIcon.title = text; startIcon.setAttribute("aria-label", text);
+    }
+    layoutTrackIcons();
+  }
+  // Keep the shared icon row readable: icons closer than their width are pushed apart, then pulled back inside the bar.
+  function layoutTrackIcons() {
+    const track = document.querySelector?.(".wcc-time-track"), width = track?.clientWidth;
+    if (!width) return;
+    const size = 20, at = icon => Number(icon.style.getPropertyValue("--wcc-sun-at") || icon.style.getPropertyValue("--wcc-cutoff-at") || 0);
+    const items = [...track.querySelectorAll(".wcc-sun, .wcc-cutoff")].filter(icon => !icon.hidden)
+      .map(icon => ({ icon, x: size / 2 + (width - size) * Math.min(1, Math.max(0, at(icon))) })).sort((a, b) => a.x - b.x);
+    for (let i = 1; i < items.length; i++) items[i].x = Math.max(items[i].x, items[i - 1].x + size);
+    for (let i = items.length - 1; i >= 0; i--) items[i].x = Math.min(items[i].x, i === items.length - 1 ? width - size / 2 : items[i + 1].x - size);
+    for (const { icon, x } of items) icon.style.left = x + "px";
   }
   function renderSimTime(speed) {
     const input = document.getElementById("wcc-home-time");

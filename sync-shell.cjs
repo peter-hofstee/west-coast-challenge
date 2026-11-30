@@ -71,6 +71,7 @@ const startupCopy = `<div class="startup-copy">
       </section>
       <section class="wcc-home-speed wcc-home-time" aria-label="Simuleer tijdstip op wedstrijddag">
         <div class="wcc-time-track">
+          <span id="wcc-home-start" class="wcc-cutoff wcc-start" role="img"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg></span>
           <span id="wcc-home-sunrise" class="wcc-sun" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0M2 18h20M12 3v5M9 6l3-3 3 3M4.2 10.2l1.4 1.4M19.8 10.2l-1.4 1.4"/></svg></span>
           <span id="wcc-home-sunset" class="wcc-sun" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0M2 18h20M12 3v5M9 5l3 3 3-3M4.2 10.2l1.4 1.4M19.8 10.2l-1.4 1.4"/></svg></span>
           <input id="wcc-home-time" type="range" min="270" max="1200" step="5" value="270" aria-label="Simuleer tijdstip op wedstrijddag (04:30 tot 20:00)" aria-describedby="wcc-home-time-place">

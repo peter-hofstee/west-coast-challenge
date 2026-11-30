@@ -64,7 +64,7 @@ const startupCopy = `<div class="startup-copy">
         <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
       </div>
       <section class="wcc-home-speed" aria-label="Verwachte teamsnelheid">
-        <input id="wcc-home-speed" type="range" min="1" max="30" step="0.1" value="10" aria-label="Verwachte teamsnelheid">
+        <input id="wcc-home-speed" type="range" min="8" max="14" step="0.1" value="10" aria-label="Verwachte teamsnelheid">
         <output id="wcc-home-speed-value" for="wcc-home-speed"></output>
         <p id="wcc-home-finish" aria-live="polite"></p>
       </section>
@@ -78,6 +78,10 @@ const startupCopy = `<div class="startup-copy">
         <p id="wcc-home-time-place" aria-live="polite"></p>
         <script id="wcc-route-stops" type="application/json">${routeStops}</script>
       </section>
+      <div class="role-toggle wcc-course-toggle" role="group" aria-label="Afstand">
+        <button type="button" data-wcc-course="hele" aria-pressed="true">Hele · 130 km</button>
+        <button type="button" data-wcc-course="halve" aria-pressed="false">Halve · 61 km</button>
+      </div>
       <p id="wcc-message" role="status"></p>
     </div>
       <footer class="startup-footer">

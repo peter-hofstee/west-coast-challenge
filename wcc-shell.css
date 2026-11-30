@@ -128,7 +128,10 @@ html[data-wcc-app="wisselplanner"] #menu-panel .card { border: 0; padding: 0; ma
 .wcc-home-speed input[type="range"] { grid-column: 1 / -1; width: 100%; min-height: 44px; margin: 0; accent-color: var(--cp-accent); }
 .wcc-home-speed output { text-align: left; }
 .wcc-home-speed p { margin: 0; text-align: right; }
+.wcc-speed-too-slow { color: var(--cp-danger, #c62828); font-weight: 700; }
 .wcc-home-time { margin-top: 8px; }
+.wcc-course-toggle { margin-top: 12px; }
+.wcc-course-toggle button { min-height: 36px; font-size: 14px; }
 .wcc-home-time[hidden] { display: none; }
 .wcc-time-track { position: relative; grid-column: 1 / -1; padding-top: 20px; }
 .wcc-time-track input[type="range"] { width: 100%; min-height: 44px; margin: 0; accent-color: var(--cp-accent); }

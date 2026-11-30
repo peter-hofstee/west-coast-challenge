@@ -1,12 +1,13 @@
 "use strict";
 (() => {
   const $ = id => document.getElementById(id), core = RoutePlanner, sup = SupporterCore;
-  const route = core.prepare(JSON.parse($("embedded-route").textContent));
+  const route = WccShell.courseRoute(core.prepare(JSON.parse($("embedded-route").textContent)));
   const data = JSON.parse($("supporter-data").textContent);
   const places = JSON.parse($("embedded-places").textContent);
   const items = sup.prepare(route, core.project, data, 400);
   const segments = sup.segments(route.total, 5000);
-  const storageKey = "wcc-supporter-v1", observationsKey = "wcc-route-observations-v1";
+  // Observation meters belong to one course route, so the half challenge keeps its own list.
+  const storageKey = "wcc-supporter-v1", observationsKey = "wcc-route-observations-v1" + (route.offset ? "-halve" : "");
   const beachKey = "wcc-beach-plan-v1";
   const colors = { P: "#1565c0", H: "#f2620d", T: "#2e7d32", A: "#7b1fa2" };
   const active = new Set(["P"]);
@@ -324,7 +325,10 @@
     $("observation-time").focus();
   }
   function formatSpeed(speed) {
-    return speed.toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km/u";
+    const kmh = speed.toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km/u";
+    if (!(speed > 0) || !Number.isFinite(speed)) return kmh;
+    const seconds = Math.round(3600 / speed);
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + " /km · " + kmh;
   }
   function positionTooltip(label, placeName) {
     const tooltip = document.createElement("span");
@@ -653,6 +657,7 @@
   function init() {
     setSupporterView(new URL(location.href).searchParams.get("wcc-view"), false);
     loadSettings();
+    $("time").value = WccShell.courseStart($("time").value);
     $("speed").value = String(WccShell.teamSpeed(Number($("speed").value)));
     try { loadObservations(); }
     catch (error) { storageError = error; observations = []; status("Waarnemingen niet geladen: " + error.message, true); }

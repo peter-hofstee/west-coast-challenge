@@ -33,8 +33,13 @@ de startpagina om van onderdeel te wisselen. Bewaarde plannen blijven behouden.
 
 Beide toepassingen gebruiken dezelfde compacte mobiele kop, knoppen en kaartlagen.
 De home en het menu bevatten een gedeelde schuifbalk voor de verwachte teamsnelheid
-(1–30 km/u, stappen van 0,1). Op de home staan alleen de schuifbalk, het tempo en
-**Finish ~HH:mm**. Tijdens het schuiven worden de schatting en de finishtijd
+(8–14 km/u, stappen van 0,1), getoond als tempo met snelheid, bijvoorbeeld
+**5:53 /km (10,2 km/u)**. Op de home staan alleen de schuifbalk, het tempo en
+**Finish ~HH:mm**. Is het tempo te laag voor een officiële limiet, dan staat er in
+rood bijvoorbeeld **Te traag voor IJmuiden 12:30 · min. 6:54 /km (8,7 km/u)**. Vanaf de start
+om 04:30 is nodig: 8,7 km/u voor IJmuiden na de overtocht (km 69,6, 12:30),
+8,6 km/u voor Petten (km 103,2, 16:30) en 8,4 km/u voor de finish (20:00), zonder
+wachttijd bij de boot. Tijdens het schuiven worden de schatting en de finishtijd
 direct bijgewerkt. De gekozen snelheid blijft bewaard en wordt meegenomen naar
 andere onderdelen. Als een supporter een waarneming toevoegt of verwijdert, wordt
 de teamsnelheid aangepast aan het gemiddelde tempo sinds de start volgens de
@@ -49,6 +54,13 @@ teamsnelheid. Alle onderdelen rekenen met dit tijdstip. Een gekozen tijd gaat me
 bij het wisselen van onderdeel, maar wordt niet bewaard: herladen of opnieuw
 openen begint altijd op de huidige tijd. Vanaf wedstrijddag verdwijnt de
 balk en telt de echte klok (en GPS gaat in Onderweg altijd voor).
+Onder op de home kies je **Hele · 130 km** (standaard) of **Halve · 61 km**. De
+halve challenge start om 11:00 bij strandpaviljoen Sea You op de Noordpier in
+Wijk aan Zee (route-km 69,0 van de hele; volgens de GPX nog circa 60,8 km, de
+organisatie noemt 62 km). Alle onderdelen knippen de route daar af en tellen
+vanaf km 0; knelpunten, notities en opgangen ten zuiden van Sea You vervallen,
+de IJmuiden-limiet geldt niet, de tijdbalk loopt van 11:00 tot 20:00 en de
+snelheid van 6 tot 14 km/u. Waarnemingen en wisselplannen worden per afstand bewaard.
 De copyrightregel staat alleen op de home.
 Plaats en status staan naast elkaar; lange plaatsnamen worden visueel ingekort
 en blijven volledig beschikbaar in de puntdetails. De opgangkop toont alleen

@@ -435,11 +435,51 @@ test("speed slider saves and transfers speed and previews the earlier finish", (
   assert.equal(new URL(incoming.context.location.href).searchParams.has("wcc-speed"), false);
 });
 
+test("speed slider spans 8-14 km/u and warns when an official time limit is missed", () => {
+  const h = harness();
+  h.shell.init("strandadvies", "menu", "toggle");
+  assert.equal(h.homeSpeed.min, "8");
+  assert.equal(h.homeSpeed.max, "14");
+  const start = new Date("2026-12-12T03:30:00Z");
+  h.shell.updateTeamPlan(129730, start, 8.6);
+  assert.equal(h.homeFinish.textContent, "Te traag voor IJmuiden 12:30 · min. 6:54 /km (8,7 km/u)");
+  assert.equal(h.homeFinish.classList.values["wcc-speed-too-slow"], true);
+  h.shell.updateTeamPlan(129730, start, 8.7);
+  assert.equal(h.homeFinish.textContent, "Finish ~19:24");
+  assert.equal(h.homeFinish.classList.values["wcc-speed-too-slow"], false);
+});
+
+test("half challenge starts 11:00 at Sea You, skips the IJmuiden limit and counts its route from km 0", () => {
+  const h = harness({ "wcc-course-v1": "halve" });
+  h.shell.init("strandadvies", "menu", "toggle");
+  assert.equal(h.homeSpeed.min, "6");
+  assert.equal(h.homeTime.min, "660");
+  assert.equal(h.shell.courseStart("04:30"), "11:00");
+  assert.equal(h.shell.courseStart("10:15"), "10:15");
+  const start = new Date("2026-12-12T10:00:00Z");
+  h.shell.updateTeamPlan(60760, start, 6.7);
+  assert.equal(h.homeFinish.textContent, "Te traag voor finish 20:00 · min. 8:49 /km (6,8 km/u)");
+  h.shell.updateTeamPlan(60760, start, 7);
+  assert.equal(h.homeFinish.textContent, "Finish ~19:40");
+  h.context.RoutePlanner = {
+    pointAt: (route, meters) => [0, meters / 1000],
+    project: (route, point) => ({ meters: point[1] * 1000 })
+  };
+  const full = { name: "GPX", points: [[0, 0], [0, 60], [0, 70], [0, 130]], waypoints: [{ point: [0, 10] }, { point: [0, 100] }], cumulative: [0, 60000, 70000, 130000], total: 130000 };
+  const half = h.shell.courseRoute(full), json = value => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(json(half.points), [[0, 68.97], [0, 70], [0, 130]]);
+  assert.deepEqual(json(half.cumulative), [0, 1030, 61030]);
+  assert.equal(half.total, 61030);
+  assert.deepEqual(json(half.waypoints), [{ point: [0, 100] }]);
+  assert.equal(h.shell.courseName("Strandtrap km 124,7"), "Strandtrap km 55,7");
+  assert.equal(half.full, full);
+});
+
 test("home speed slider shows speed and finish and stays synchronized with the menu slider", () => {
   const h = harness({ "wcc-team-speed-v1": "12" });
   h.shell.init("strandadvies", "menu", "toggle");
   assert.equal(h.homeSpeed.value, "12");
-  assert.equal(h.homeSpeedValue.textContent, "12 km/u");
+  assert.equal(h.homeSpeedValue.textContent, "5:00 /km (12 km/u)");
   const start = new Date("2026-12-12T03:30:00Z");
   h.shell.updateTeamPlan(100000, start, 10);
   assert.equal(h.homeFinish.textContent, "Finish ~14:30");
@@ -451,7 +491,7 @@ test("home speed slider shows speed and finish and stays synchronized with the m
   assert.equal(h.dispatched.at(-1).detail.speed, 20);
   h.shell.setTeamSpeed(12.5);
   assert.equal(h.storage.get("wcc-team-speed-v1"), "12.5");
-  assert.equal(h.homeSpeedValue.textContent, "12,5 km/u");
+  assert.equal(h.homeSpeedValue.textContent, "4:48 /km (12,5 km/u)");
   assert.equal(h.dispatched.at(-1).detail.speed, 12.5);
   assert.throws(() => h.shell.setTeamSpeed(31));
 });

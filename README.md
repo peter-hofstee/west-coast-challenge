@@ -38,7 +38,7 @@ de startpagina om van onderdeel te wisselen. Bewaarde plannen blijven behouden.
 
 Beide toepassingen gebruiken dezelfde compacte mobiele kop, knoppen en kaartlagen.
 De home en het menu bevatten een gedeelde schuifbalk voor de verwachte teamsnelheid
-(8–14 km/u, stappen van 0,1), getoond als tempo met snelheid, bijvoorbeeld
+(8–15 km/u, stappen van 0,1), getoond als tempo met snelheid, bijvoorbeeld
 **5:53 /km (10,2 km/u)**. Op de home staan alleen de schuifbalk, het tempo en
 **Finish ~HH:mm**. Is het tempo te laag voor een officiële limiet, dan staat er in
 rood bijvoorbeeld **Te traag voor IJmuiden 12:30 · min. 6:54 /km (8,7 km/u)**. Vanaf de start
@@ -72,7 +72,7 @@ Wijk aan Zee (route-km 69,0 van de hele; volgens de GPX nog circa 60,8 km, de
 organisatie noemt 62 km). Alle onderdelen knippen de route daar af en tellen
 vanaf km 0; knelpunten, notities en opgangen ten zuiden van Sea You vervallen,
 de IJmuiden-limiet geldt niet, de tijdbalk loopt van 11:00 tot 20:00 en de
-snelheid van 6 tot 14 km/u. Waarnemingen en wisselplannen worden per afstand bewaard.
+snelheid van 6 tot 15 km/u. Waarnemingen en wisselplannen worden per afstand bewaard.
 De copyrightregel staat alleen op de home.
 Plaats en status staan naast elkaar; lange plaatsnamen worden visueel ingekort
 en blijven volledig beschikbaar in de puntdetails. De opgangkop toont alleen

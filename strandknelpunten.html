@@ -1778,7 +1778,7 @@ globalThis.WccShell = (() => {
   }
   // Official time limits (wedstrijdgids); route-km of the end of the KNRM crossing and the start of Petten on the embedded route.
   // The half challenge starts after the crossing, so only Petten and the finish apply there.
-  const speedMax = 14;
+  const speedMax = 15;
   const cutoffs = [
     { name: "IJmuiden", km: 69.6, at: new Date("2026-12-12T12:30:00+01:00"), courses: ["hele"] },
     { name: "Petten", km: 103.2, at: new Date("2026-12-12T16:30:00+01:00") },
@@ -2163,7 +2163,7 @@ globalThis.WccShell = (() => {
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="wcc-version" content="551442922723">
+<meta name="wcc-version" content="86ded0c128c7">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -2197,7 +2197,7 @@ globalThis.WccShell = (() => {
         <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
       </div>
       <section class="wcc-home-speed" aria-label="Verwachte teamsnelheid">
-        <input id="wcc-home-speed" type="range" min="8" max="14" step="0.1" value="10" aria-label="Verwachte teamsnelheid">
+        <input id="wcc-home-speed" type="range" min="8" max="15" step="0.1" value="10" aria-label="Verwachte teamsnelheid">
         <output id="wcc-home-speed-value" for="wcc-home-speed"></output>
         <p id="wcc-home-finish" aria-live="polite"></p>
       </section>

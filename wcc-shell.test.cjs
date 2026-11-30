@@ -446,11 +446,11 @@ test("speed slider saves and transfers speed and previews the earlier finish", (
   assert.equal(new URL(incoming.context.location.href).searchParams.has("wcc-speed"), false);
 });
 
-test("speed slider spans 8-14 km/u and warns when an official time limit is missed", () => {
+test("speed slider spans 8-15 km/u and warns when an official time limit is missed", () => {
   const h = harness();
   h.shell.init("strandadvies", "menu", "toggle");
   assert.equal(h.homeSpeed.min, "8");
-  assert.equal(h.homeSpeed.max, "14");
+  assert.equal(h.homeSpeed.max, "15");
   const start = new Date("2026-12-12T03:30:00Z");
   h.shell.updateTeamPlan(129730, start, 8.6);
   assert.equal(h.homeFinish.textContent, "Te traag voor IJmuiden 12:30 · min. 6:54 /km (8,7 km/u)");

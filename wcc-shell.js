@@ -464,7 +464,7 @@ globalThis.WccShell = (() => {
   }
   // Official time limits (wedstrijdgids); route-km of the end of the KNRM crossing and the start of Petten on the embedded route.
   // The half challenge starts after the crossing, so only Petten and the finish apply there.
-  const speedMax = 14;
+  const speedMax = 15;
   const cutoffs = [
     { name: "IJmuiden", km: 69.6, at: new Date("2026-12-12T12:30:00+01:00"), courses: ["hele"] },
     { name: "Petten", km: 103.2, at: new Date("2026-12-12T16:30:00+01:00") },

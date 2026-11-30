@@ -65,7 +65,7 @@ const startupCopy = `<div class="startup-copy">
         <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
       </div>
       <section class="wcc-home-speed" aria-label="Verwachte teamsnelheid">
-        <input id="wcc-home-speed" type="range" min="8" max="14" step="0.1" value="10" aria-label="Verwachte teamsnelheid">
+        <input id="wcc-home-speed" type="range" min="8" max="15" step="0.1" value="10" aria-label="Verwachte teamsnelheid">
         <output id="wcc-home-speed-value" for="wcc-home-speed"></output>
         <p id="wcc-home-finish" aria-live="polite"></p>
       </section>

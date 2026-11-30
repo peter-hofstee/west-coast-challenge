@@ -43,7 +43,11 @@ wachttijd bij de boot. Tijdens het schuiven worden de schatting en de finishtijd
 direct bijgewerkt. De gekozen snelheid blijft bewaard en wordt meegenomen naar
 andere onderdelen. Als een supporter een waarneming toevoegt of verwijdert, wordt
 de teamsnelheid aangepast aan het gemiddelde tempo sinds de start volgens de
-laatste waarneming, zodat alle onderdelen dezelfde positie tonen.
+laatste waarneming, zodat alle onderdelen dezelfde positie tonen. Omdat
+waarnemingen voorgaan op de schuifbalk, vraagt de app na het loslaten van de
+snelheidsbalk of je de opgeslagen waarnemingen van de gekozen afstand wilt
+**behouden** of **verwijderen**. Kies je behouden, dan vraagt de app dat deze
+sessie niet opnieuw tot er een waarneming bij komt of verdwijnt.
 De finishtijd rekent zonder stops, bootwachttijd of omwegen.
 Vóór wedstrijddag staat op de home ook een schuifbalk **Simuleer HH:mm**
 (04:30 tot de uiterste finish van 20:00, stappen van 5 minuten). Standaard staat

@@ -11,7 +11,8 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
   const node = (tagName = "DIV") => ({
     tagName, inert: false, open: false, hidden: false, dataset: {}, textContent: "",
     attributes: {}, handlers: {}, classList: { values: {}, toggle(key, value) { this.values[key] = value; }, add() {} }, setAttribute(key, value) { this.attributes[key] = value; }, append() {}, prepend() {}, after() {}, focus() {},
-    addEventListener(type, handler) { this.handlers[type] = handler; }, showModal() { this.open = true; }, close() { this.open = false; }
+    addEventListener(type, handler) { this.handlers[type] = handler; }, showModal() { this.open = true; }, close() { this.open = false; },
+    querySelector() { return this.child ??= node(); }
   });
   const header = node("HEADER"), main = node("MAIN"), menu = node("DIALOG"), screen = node(), countdown = node();
   const control = () => ({ addTo(map) { this.container = this.onAdd(map); mapControls.push(this); return this; } });
@@ -43,7 +44,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     Date: class extends Date { static now() { return now; } },
     location: { href, assign(url) { this.assigned = url; } },
     history: { state: null, replaceState(state, unused, url) { context.location.href = url; } },
-    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
     sessionStorage: { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, value), removeItem: key => session.delete(key) },
     setTimeout(fn, delay) { const timer = { fn, delay, active: true }; timers.push(timer); return timer; },
     clearTimeout(timer) { if (timer) timer.active = false; },
@@ -52,11 +53,11 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     document: {
       addEventListener(type, handler) { documentEvents[type] = handler; },
       dispatchEvent(event) { dispatched.push(event); },
-      body: { children: [header, main, menu, screen], classList: { toggle() {} } },
+      body: { children: [header, main, menu, screen], classList: { toggle() {} }, append() {} },
       documentElement: { dataset: {} },
       createElement(tag) { const element = node(tag.toUpperCase()); created.push(element); return element; },
       createElementNS: () => node(),
-      getElementById: id => elements[id],
+      getElementById: id => elements[id] ?? created.find(element => element.id === id),
       querySelector(selector) {
         if (selector === ".startup-video") return video;
         if (selector === "header") return header;
@@ -512,6 +513,32 @@ test("home speed slider shows speed and finish and stays synchronized with the m
   assert.equal(h.homeSpeedValue.textContent, "4:48 /km (12,5 km/u)");
   assert.equal(h.dispatched.at(-1).detail.speed, 12.5);
   assert.throws(() => h.shell.setTeamSpeed(31));
+});
+
+test("moving the speed slider with stored observations asks to keep or delete them", () => {
+  const key = "wcc-route-observations-v1";
+  const h = harness({ [key]: JSON.stringify([{ id: "a", meters: 1000 }, { id: "b", meters: 2000 }]) });
+  h.shell.init("strandadvies", "menu", "toggle");
+  h.homeSpeed.value = "11";
+  h.homeSpeed.handlers.input();
+  h.homeSpeed.handlers.change();
+  const dialog = h.created.find(node => node.id === "wcc-observations");
+  assert.ok(dialog, "prompt created");
+  assert.equal(dialog.open, true);
+  dialog.returnValue = "keep";
+  dialog.onclose();
+  assert.ok(h.storage.has(key));
+  dialog.open = false;
+  h.homeSpeed.handlers.change();
+  assert.equal(dialog.open, false, "kept observations are not asked about again this session");
+  h.storage.set(key, JSON.stringify([{ id: "a", meters: 1000 }, { id: "b", meters: 2000 }, { id: "c", meters: 3000 }]));
+  h.homeSpeed.handlers.change();
+  assert.equal(dialog.open, true);
+  assert.match(dialog.querySelector("p").textContent, /3 waarnemingen/);
+  dialog.returnValue = "remove";
+  dialog.onclose();
+  assert.equal(h.storage.has(key), false);
+  assert.equal(h.dispatched.at(-1).type, "wcc-observations-change");
 });
 
 test("route framing anchors the runner bottom-left and keeps the route and GPS ahead visible", () => {

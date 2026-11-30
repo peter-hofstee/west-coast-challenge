@@ -743,6 +743,14 @@
       if (currentView === "me") { map.invalidateSize(); useTime(false); }
       else focusTrackerPosition();
     });
+    document.addEventListener("wcc-observations-change", () => {
+      observations = [];
+      storageError = null;
+      clearEditor();
+      renderTracking();
+      if (currentView === "me") useTime(false);
+      else focusTrackerPosition();
+    });
     document.addEventListener("wcc-time-change", () => {
       render(); renderTracking();
       if (currentView === "me") useTime(false);

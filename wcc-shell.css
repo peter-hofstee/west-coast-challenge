@@ -32,6 +32,7 @@ dialog::backdrop { background: var(--cp-overlay); }
 .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dialog-header h2 { margin: 0; font: 400 20px/1.2 "Oswald", "Segoe UI", sans-serif; text-transform: uppercase; }
 .dialog-header form { margin: 0; }
+.wcc-observations-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 12px 0 0; }
 .wcc-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .wcc-nav button { margin: 0; }
 .wcc-nav [aria-current="page"] { border-color: var(--cp-accent); background: var(--cp-accent); color: var(--cp-accent-fg); }

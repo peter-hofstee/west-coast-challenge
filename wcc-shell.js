@@ -6,7 +6,7 @@ globalThis.WccShell = (() => {
     supporter: { name: "Waar zijn ze?", file: "supporter.html", role: "supporter", view: "they" },
     "supporter-location": { name: "Waar ben ik?", file: "supporter.html", role: "supporter", view: "me" }
   };
-  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v3", speedKey = "wcc-team-speed-v1", aboutKey = "wcc-about-seen-v1", courseKey = "wcc-course-v1";
+  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v3", speedKey = "wcc-team-speed-v1", aboutKey = "wcc-about-seen-v1", courseKey = "wcc-course-v1", keptObservationsKey = "wcc-observations-kept";
   // Official parcours: the half challenge starts 11:00 at Sea You (Noordpier, Velsen-Noord), projected on route-km 68,97.
   const courses = {
     hele: { id: "hele", name: "Hele challenge", start: "04:30", meters: 0, place: "KNRM Hoek van Holland", speedMin: 8 },
@@ -505,6 +505,7 @@ globalThis.WccShell = (() => {
       if (!validSpeed(speed)) { report("Kies een teamsnelheid tussen 1 en 30 km/u."); return; }
       setTeamSpeed(speed);
     });
+    input.addEventListener("change", askAboutObservations);
     speedControls.push({ input, output, finish });
     renderSpeed(Number(input.value));
   }
@@ -663,6 +664,46 @@ globalThis.WccShell = (() => {
     simMinutes = minutes;
     renderSimTime();
     document.dispatchEvent(new CustomEvent("wcc-time-change", { detail: { time: minutes === null ? null : clockText(minutes) } }));
+  }
+  function observationsKey() {
+    return "wcc-route-observations-v1" + (course().id === "halve" ? "-halve" : "");
+  }
+  function storedObservations() {
+    try {
+      const list = JSON.parse(localStorage.getItem(observationsKey()) ?? "[]");
+      return Array.isArray(list) ? list : [];
+    } catch { return []; }
+  }
+  // Supporter observations outweigh the speed slider in the estimate; ask once per set of observations whether to keep them.
+  function askAboutObservations() {
+    const list = storedObservations();
+    if (!list.length) return;
+    const signature = observationsKey() + ":" + list.map(item => item.id).join(",");
+    const kept = value => { try { if (value === undefined) return sessionStorage.getItem(keptObservationsKey); if (value === null) sessionStorage.removeItem(keptObservationsKey); else sessionStorage.setItem(keptObservationsKey, value); } catch { return null; } };
+    if (kept() === signature) return;
+    let dialog = document.getElementById("wcc-observations");
+    if (!dialog) {
+      dialog = document.createElement("dialog");
+      dialog.id = "wcc-observations";
+      dialog.setAttribute("aria-labelledby", "wcc-observations-title");
+      dialog.innerHTML = '<div class="dialog-header"><h2 id="wcc-observations-title">Waarnemingen opgeslagen</h2></div><p></p>' +
+        '<form method="dialog" class="wcc-observations-actions"><button value="keep">Behouden</button><button value="remove" class="primary">Waarnemingen verwijderen</button></form>';
+      document.body.append(dialog);
+    }
+    dialog.querySelector("p").textContent = (list.length === 1 ? "Er is 1 waarneming" : "Er zijn " + list.length + " waarnemingen") +
+      " opgeslagen voor de " + course().name.toLowerCase() + ". Die gaan voor op de schuifbalk bij het schatten van positie en tempo. Wil je ze verwijderen, zodat de schuifbalk weer bepaalt?";
+    dialog.returnValue = "";
+    dialog.onclose = () => {
+      if (dialog.returnValue === "remove") {
+        try {
+          localStorage.removeItem(observationsKey());
+          kept(null);
+          report("Waarnemingen verwijderd; de schuifbalk bepaalt nu de schatting.");
+          document.dispatchEvent(new CustomEvent("wcc-observations-change", { detail: { observations: [] } }));
+        } catch (error) { report("Waarnemingen verwijderen mislukt: " + error.message); }
+      } else kept(signature);
+    };
+    dialog.showModal();
   }
   function initSimTime() {
     const input = document.getElementById("wcc-home-time"), reset = document.getElementById("wcc-home-time-now");

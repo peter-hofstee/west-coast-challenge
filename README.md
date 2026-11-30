@@ -16,12 +16,13 @@ Rechtsboven opent een klein info-icoon **Over deze app**: het idee van Peter &
 Lennart als deelnemers, wat elk onderdeel doet en dat dit geen officiële WCC-app is.
 Bij het eerste bezoek verschijnt deze uitleg één seconde en krimpt dan naar het icoon.
 Elk venster in de apps sluit met de sluitknop, Escape of een klik buiten het venster.
-Een schakelaar kiest **Deelnemer** (standaard) of **Supporter**. De rol wordt
+Een schakelaar kiest **Strijders** (standaard, intern `deelnemer`) of **Supporters**
+(intern `supporter`). De rol wordt
 onthouden (`wcc-role-v1`), ook na herladen en bij wisselen tussen de apps. De
 onderdelen krijgen geen extra kader of automatische focus. De startpagina wacht op een keuze:
-Deelnemer ziet **Voorbereiden** (knelpunten, hoogwater en opgangen per stuk;
+Strijders zien **Voorbereiden** (knelpunten, hoogwater en opgangen per stuk;
 `strandknelpunten.html`) en **Onderweg** (volgende wissel, opgang en navigatie;
-`index.html`); Supporter ziet alleen
+`index.html`); Supporters zien alleen
 **Waar zijn ze?**.
 Een onderdeel openen verandert je rolkeuze niet. Bij wisselen tussen lokale
 HTML-bestanden wordt de rol via `wcc-role` overgedragen, bewaard en vervolgens

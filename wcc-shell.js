@@ -312,7 +312,7 @@ globalThis.WccShell = (() => {
     const role = url.searchParams.get("wcc-role");
     if (role !== null) {
       if (["deelnemer", "supporter"].includes(role)) write(roleKey, role);
-      else report("Onbekende rol; kies Deelnemer of Supporter.");
+      else report("Onbekende rol; kies Strijders of Supporters.");
     }
     const speed = url.searchParams.get("wcc-speed");
     if (speed !== null) {

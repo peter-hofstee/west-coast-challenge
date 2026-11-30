@@ -1626,7 +1626,7 @@ globalThis.WccShell = (() => {
     const role = url.searchParams.get("wcc-role");
     if (role !== null) {
       if (["deelnemer", "supporter"].includes(role)) write(roleKey, role);
-      else report("Onbekende rol; kies Deelnemer of Supporter.");
+      else report("Onbekende rol; kies Strijders of Supporters.");
     }
     const speed = url.searchParams.get("wcc-speed");
     if (speed !== null) {
@@ -2163,7 +2163,7 @@ globalThis.WccShell = (() => {
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="wcc-version" content="ffc8353575af">
+<meta name="wcc-version" content="551442922723">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -2187,8 +2187,8 @@ globalThis.WccShell = (() => {
       <p class="startup-date">12 december 2026 · 04:30</p>
       <p id="startup-countdown" class="startup-countdown" role="timer" aria-label="Aftellen tot de start" aria-live="off"></p>
       <div class="role-toggle" role="group" aria-label="Rol">
-        <button type="button" data-wcc-role="deelnemer" aria-pressed="true">Deelnemer</button>
-        <button type="button" data-wcc-role="supporter" aria-pressed="false">Supporter</button>
+        <button type="button" data-wcc-role="deelnemer" aria-pressed="true">Strijders</button>
+        <button type="button" data-wcc-role="supporter" aria-pressed="false">Supporters</button>
       </div>
       <div class="start-choices">
         <button type="button" data-wcc-choice="strandadvies" data-wcc-only="deelnemer"><strong>Voorbereiden</strong><small>Knelpunten, hoogwater en opgangen per stuk</small></button>

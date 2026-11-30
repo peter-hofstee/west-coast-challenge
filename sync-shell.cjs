@@ -55,8 +55,8 @@ const startupCopy = `<div class="startup-copy">
       <p class="startup-date">12 december 2026 · 04:30</p>
       <p id="startup-countdown" class="startup-countdown" role="timer" aria-label="Aftellen tot de start" aria-live="off"></p>
       <div class="role-toggle" role="group" aria-label="Rol">
-        <button type="button" data-wcc-role="deelnemer" aria-pressed="true">Deelnemer</button>
-        <button type="button" data-wcc-role="supporter" aria-pressed="false">Supporter</button>
+        <button type="button" data-wcc-role="deelnemer" aria-pressed="true">Strijders</button>
+        <button type="button" data-wcc-role="supporter" aria-pressed="false">Supporters</button>
       </div>
       <div class="start-choices">
         <button type="button" data-wcc-choice="strandadvies" data-wcc-only="deelnemer"><strong>Voorbereiden</strong><small>Knelpunten, hoogwater en opgangen per stuk</small></button>

@@ -48,7 +48,9 @@ De finishtijd rekent zonder stops, bootwachttijd of omwegen.
 Vóór wedstrijddag staat op de home ook een schuifbalk **Simuleer HH:mm**
 (04:30 tot de uiterste finish van 20:00, stappen van 5 minuten). Standaard staat
 die op de huidige klok (**· nu**); **Nu** zet hem daarop terug. Boven de balk
-staan zonsopgang- en zonsondergangicoontjes op hun berekende tijd, en ernaast de
+staan zonsopgang- en zonsondergangicoontjes op hun berekende tijd, en eronder de
+tijdslimieten (stopwatch voor IJmuiden 12:30 en Petten 16:30, vlag voor de finish
+20:00); een limiet kleurt rood als de gekozen teamsnelheid die niet haalt. Ernaast staan de
 geschatte route-km en dichtstbijzijnde plaats bij dat tijdstip en de
 teamsnelheid. Alle onderdelen rekenen met dit tijdstip. Een gekozen tijd gaat mee
 bij het wisselen van onderdeel, maar wordt niet bewaard: herladen of opnieuw

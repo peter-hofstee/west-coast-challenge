@@ -133,12 +133,17 @@ html[data-wcc-app="wisselplanner"] #menu-panel .card { border: 0; padding: 0; ma
 .wcc-course-toggle { margin-top: 12px; }
 .wcc-course-toggle button { min-height: 36px; font-size: 14px; }
 .wcc-home-time[hidden] { display: none; }
-.wcc-time-track { position: relative; grid-column: 1 / -1; padding-top: 20px; }
+.wcc-time-track { position: relative; grid-column: 1 / -1; padding: 20px 0 22px; }
 .wcc-time-track input[type="range"] { width: 100%; min-height: 44px; margin: 0; accent-color: var(--cp-accent); }
 /* Range thumbs are ~20px wide, so map the 0..1 fraction onto the thumb's travel instead of the full width. */
 .wcc-sun { position: absolute; top: 0; left: calc(10px + (100% - 20px) * var(--wcc-sun-at, 0)); width: 20px; height: 20px; transform: translateX(-50%); color: var(--cp-warning, #c77700); }
 .wcc-sun[hidden] { display: none; }
 .wcc-sun svg { width: 100%; height: 100%; }
+/* Time limits sit below the bar so they never collide with the sun icons (sunset ~16:24 vs Petten 16:30). */
+.wcc-cutoff { position: absolute; bottom: 0; left: calc(10px + (100% - 20px) * var(--wcc-cutoff-at, 0)); width: 20px; height: 20px; transform: translateX(-50%); color: var(--cp-text-muted); }
+.wcc-cutoff[hidden] { display: none; }
+.wcc-cutoff svg { width: 100%; height: 100%; }
+.wcc-cutoff.wcc-cutoff-missed { color: var(--cp-danger, #c62828); }
 .wcc-home-time button { min-height: 32px; margin-left: 6px; padding: 2px 10px; border: 1px solid var(--cp-border); border-radius: 999px; background: var(--cp-surface); color: var(--cp-text); font: inherit; font-weight: 600; }
 .wcc-map-expander button { display: grid; place-items: center; width: 44px; height: 44px; padding: 8px; border: 1px solid var(--cp-border); border-radius: 10px; background: var(--cp-surface); color: var(--cp-text); }
 .wcc-map-expander svg { width: 24px; height: 24px; }

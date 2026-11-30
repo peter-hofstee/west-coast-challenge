@@ -592,6 +592,22 @@ globalThis.WccShell = (() => {
       const text = label + " ~" + clockText(sun[key]);
       icon.title = text; icon.setAttribute("aria-label", text);
     }
+    renderCutoffs(start, total, speed);
+  }
+  function renderCutoffs(start, total, speed) {
+    const current = course();
+    for (const icon of document.querySelectorAll("[data-wcc-cutoff]")) {
+      const cutoff = cutoffs[Number(icon.dataset.wccCutoff)];
+      icon.hidden = !cutoff || Boolean(cutoff.courses && !cutoff.courses.includes(current.id));
+      if (icon.hidden) continue;
+      const limit = amsterdamMinutes(cutoff.at), km = cutoff.km === null ? total / 1000 : cutoff.km - current.meters / 1000;
+      const arrival = amsterdamMinutes(start) + km / speed * 60, missed = arrival > limit;
+      icon.style.setProperty("--wcc-cutoff-at", String((limit - simFirst()) / (simLast - simFirst())));
+      icon.classList.toggle("wcc-cutoff-missed", missed);
+      const text = "Tijdslimiet " + cutoff.name + " " + clockText(limit) + " · km " +
+        km.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " · wij ~" + clockText(Math.round(arrival)) + (missed ? " · te laat" : "");
+      icon.title = text; icon.setAttribute("aria-label", text);
+    }
   }
   function renderSimTime(speed) {
     const input = document.getElementById("wcc-home-time");

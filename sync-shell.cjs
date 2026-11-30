@@ -37,6 +37,7 @@ const sources = videos.map(file => {
   const video = fs.readFileSync(path.join(__dirname, file)).toString("base64");
   return `<source data-wcc-video="${file}" src="data:video/mp4;base64,${video}" type="video/mp4">`;
 }).join("\n");
+const stopwatch = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="7"/><path d="M12 10v4l2 2M10 3h4M12 3v4"/></svg>`;
 const startupMedia = `<div class="startup-media" aria-hidden="true">
     <video class="startup-video" autoplay muted playsinline preload="auto">
       ${sources}
@@ -73,6 +74,9 @@ const startupCopy = `<div class="startup-copy">
           <span id="wcc-home-sunrise" class="wcc-sun" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0M2 18h20M12 3v5M9 6l3-3 3 3M4.2 10.2l1.4 1.4M19.8 10.2l-1.4 1.4"/></svg></span>
           <span id="wcc-home-sunset" class="wcc-sun" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0M2 18h20M12 3v5M9 5l3 3 3-3M4.2 10.2l1.4 1.4M19.8 10.2l-1.4 1.4"/></svg></span>
           <input id="wcc-home-time" type="range" min="270" max="1200" step="5" value="270" aria-label="Simuleer tijdstip op wedstrijddag (04:30 tot 20:00)" aria-describedby="wcc-home-time-place">
+          <span class="wcc-cutoff" data-wcc-cutoff="0" role="img" hidden>${stopwatch}</span>
+          <span class="wcc-cutoff" data-wcc-cutoff="1" role="img" hidden>${stopwatch}</span>
+          <span class="wcc-cutoff" data-wcc-cutoff="2" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg></span>
         </div>
         <span><output id="wcc-home-time-value" for="wcc-home-time"></output> <button id="wcc-home-time-now" type="button" hidden>Nu</button></span>
         <p id="wcc-home-time-place" aria-live="polite"></p>

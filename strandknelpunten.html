@@ -1421,6 +1421,11 @@ globalThis.WccShell = (() => {
       node.textContent = message; node.classList.add("error");
     }
   }
+  function notify(message) {
+    const nodes = [...document.querySelectorAll("#status, #wcc-message, .wcc-menu-status")];
+    for (const node of nodes) { node.textContent = message; node.classList.remove?.("error"); }
+    setTimeout(() => { for (const node of nodes) if (node.textContent === message) node.textContent = ""; }, 4000);
+  }
   function read(key, allowed) {
     try {
       const value = localStorage.getItem(key);
@@ -2000,7 +2005,7 @@ globalThis.WccShell = (() => {
         try {
           localStorage.removeItem(observationsKey());
           kept(null);
-          report("Waarnemingen verwijderd; de schuifbalk bepaalt nu de schatting.");
+          notify("Waarnemingen verwijderd; de schuifbalk bepaalt nu de schatting.");
           document.dispatchEvent(new CustomEvent("wcc-observations-change", { detail: { observations: [] } }));
         } catch (error) { report("Waarnemingen verwijderen mislukt: " + error.message); }
       } else kept(signature);
@@ -2114,7 +2119,7 @@ globalThis.WccShell = (() => {
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="wcc-version" content="04c07b0011e0">
+<meta name="wcc-version" content="e3e5e0c5a08e">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">

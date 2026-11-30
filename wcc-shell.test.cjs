@@ -539,6 +539,8 @@ test("moving the speed slider with stored observations asks to keep or delete th
   dialog.onclose();
   assert.equal(h.storage.has(key), false);
   assert.equal(h.dispatched.at(-1).type, "wcc-observations-change");
+  assert.ok(h.notices.includes("Waarnemingen verwijderd; de schuifbalk bepaalt nu de schatting."));
+  assert.equal(h.timers.at(-1).delay, 4000, "the confirmation disappears by itself");
 });
 
 test("route framing anchors the runner bottom-left and keeps the route and GPS ahead visible", () => {

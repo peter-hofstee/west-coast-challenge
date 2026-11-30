@@ -119,6 +119,11 @@ globalThis.WccShell = (() => {
       node.textContent = message; node.classList.add("error");
     }
   }
+  function notify(message) {
+    const nodes = [...document.querySelectorAll("#status, #wcc-message, .wcc-menu-status")];
+    for (const node of nodes) { node.textContent = message; node.classList.remove?.("error"); }
+    setTimeout(() => { for (const node of nodes) if (node.textContent === message) node.textContent = ""; }, 4000);
+  }
   function read(key, allowed) {
     try {
       const value = localStorage.getItem(key);
@@ -698,7 +703,7 @@ globalThis.WccShell = (() => {
         try {
           localStorage.removeItem(observationsKey());
           kept(null);
-          report("Waarnemingen verwijderd; de schuifbalk bepaalt nu de schatting.");
+          notify("Waarnemingen verwijderd; de schuifbalk bepaalt nu de schatting.");
           document.dispatchEvent(new CustomEvent("wcc-observations-change", { detail: { observations: [] } }));
         } catch (error) { report("Waarnemingen verwijderen mislukt: " + error.message); }
       } else kept(signature);

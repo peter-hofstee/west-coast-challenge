@@ -325,10 +325,8 @@
     $("observation-time").focus();
   }
   function formatSpeed(speed) {
-    const kmh = speed.toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km/u";
-    if (!(speed > 0) || !Number.isFinite(speed)) return kmh;
-    const seconds = Math.round(3600 / speed);
-    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + " /km · " + kmh;
+    if (!(speed > 0) || !Number.isFinite(speed)) return speed.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " km/u";
+    return WccShell.speedText(speed);
   }
   function positionTooltip(label, placeName) {
     const tooltip = document.createElement("span");
@@ -346,7 +344,7 @@
   function predictionText(prediction) {
     return "Verwachte teampositie rond km " + (prediction.meters / 1000).toFixed(1).replace(".", ",") +
       " om " + clock(new Date(prediction.estimatedAt)) + ", op basis van " + prediction.basis +
-      " (" + formatSpeed(prediction.speed) + ").";
+      " · " + formatSpeed(prediction.speed) + ".";
   }
   function renderPrediction(prediction) {
     latestPrediction = prediction;
@@ -384,9 +382,9 @@
           ? "De start is nog niet geweest; de lopers worden bij de start getoond."
           : current.simulated
             ? "Op wedstrijddag om " + clock(targetTime) + ": lopers vermoedelijk rond km " +
-              (meters / 1000).toFixed(1).replace(".", ",") + " (" + formatSpeed(speed) + " sinds de start)."
+              (meters / 1000).toFixed(1).replace(".", ",") + " · " + formatSpeed(speed) + " sinds de start."
             : "Lopers vermoedelijk rond km " + (meters / 1000).toFixed(1).replace(".", ",") +
-              " om " + clock(targetTime) + " (" + formatSpeed(speed) + " sinds de start).";
+              " om " + clock(targetTime) + " · " + formatSpeed(speed) + " sinds de start.";
       if (currentView === "me") {
         const distanceText = herePosition ? " · " + km(core.distance(point, herePosition)) + " hemelsbreed van jou" : "";
         const predictedAt = prediction ? new Date(prediction.estimatedAt) : targetTime;
@@ -605,9 +603,9 @@
         : elapsed < 0 ? "De start is nog niet geweest; toont het begin van de route." :
           current.simulated
             ? "Op wedstrijddag om " + clock(targetTime) + " verwachten we het team rond km " +
-              (meters / 1000).toFixed(1).replace(".", ",") + " (" + formatSpeed(speed) + " sinds de start)."
+              (meters / 1000).toFixed(1).replace(".", ",") + " · " + formatSpeed(speed) + " sinds de start."
             : "Team " + leadText + "rond km " + (meters / 1000).toFixed(1).replace(".", ",") +
-              " (" + formatSpeed(speed) + " sinds de start).";
+              " · " + formatSpeed(speed) + " sinds de start.";
       chooseSegment(meters, note);
       focusMapOnTeam(meters);
     } catch (error) { status(error.message, true); }

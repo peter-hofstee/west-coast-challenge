@@ -1,16 +1,18 @@
 "use strict";
 globalThis.WccShell = (() => {
   const apps = {
-    strandadvies: { name: "Strandadvies", file: "strandknelpunten.html", role: "supporter" },
-    wisselplanner: { name: "Wisselplanner", file: "index.html", role: "deelnemer" },
+    strandadvies: { name: "Voorbereiden", file: "strandknelpunten.html", role: "supporter" },
+    wisselplanner: { name: "Onderweg", file: "index.html", role: "deelnemer" },
     supporter: { name: "Waar zijn ze?", file: "supporter.html", role: "supporter", view: "they" },
     "supporter-location": { name: "Waar ben ik?", file: "supporter.html", role: "supporter", view: "me" }
   };
-  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v3", speedKey = "wcc-team-speed-v1";
-  let currentApp, menu, timer, expandedMap;
-  let speedInput, speedOutput, finishOutput, installPrompt;
+  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v3", speedKey = "wcc-team-speed-v1", aboutKey = "wcc-about-seen-v1";
+  let currentApp, menu, timer, expandedMap, requestedSection = null, aboutTimer, aboutAnimation = null;
+  let teamPlan;
+  const speedControls = [];
   const mapLayers = [];
   const startTime = new Date("2026-12-12T04:30:00+01:00").getTime();
+  const raceDayStart = new Date("2026-12-12T00:00:00+01:00").getTime();
 
   function updateCountdown() {
     const countdown = document.getElementById("startup-countdown");
@@ -85,7 +87,7 @@ globalThis.WccShell = (() => {
     }
     if (!open) document.dispatchEvent(new Event("wcc-app-open"));
   }
-  function choose(id) {
+  function choose(id, section = null) {
     clearTimeout(timer);
     if (!apps[id]) { report("Onbekend onderdeel."); return; }
     const role = read(roleKey, ["deelnemer", "supporter"]) || "deelnemer";
@@ -97,15 +99,26 @@ globalThis.WccShell = (() => {
     } else {
       const url = new URL(destination(id, read(layerKey, ["kaart", "luchtfoto"]) || "luchtfoto", location.href, role));
       url.searchParams.set("wcc-speed", String(teamSpeed(10)));
+      if (section) url.searchParams.set("wcc-section", section);
       location.assign(url.href);
     }
+  }
+  function openSection(section) {
+    if (typeof section !== "string" || !/^[a-z-]+$/.test(section)) throw new Error("Onbekend knelpunt.");
+    choose("strandadvies", section);
+  }
+  function takeRequestedSection() {
+    const section = requestedSection;
+    requestedSection = null;
+    return section;
   }
   function setCurrentApp(id) {
     if (!apps[id]) throw new Error("Onbekend onderdeel.");
     currentApp = id;
     document.documentElement.dataset.wccApp = id;
   }
-  const appForRole = role => role === "supporter" ? "supporter" : "wisselplanner";
+  const appForRole = role => role === "supporter" ? "supporter"
+    : Date.now() < raceDayStart ? "strandadvies" : "wisselplanner";
   function showRole(role) {
     for (const button of document.querySelectorAll("[data-wcc-role]")) {
       button.setAttribute("aria-pressed", String(button.dataset.wccRole === role));
@@ -125,6 +138,23 @@ globalThis.WccShell = (() => {
     const role = read(roleKey, ["deelnemer", "supporter"]) || "deelnemer";
     showRole(role);
     document.querySelector('[data-wcc-choice="' + appForRole(role) + '"]').focus();
+  }
+  function initBackdropClose() {
+    // Clicks on a modal's ::backdrop target the dialog itself; only close when press and release are both outside its box.
+    const outside = event => {
+      const dialog = event.target;
+      if (!(dialog instanceof HTMLDialogElement) || !dialog.open || !dialog.matches(":modal")) return null;
+      const box = dialog.getBoundingClientRect();
+      const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+      return inside ? null : dialog;
+    };
+    let pressed = null;
+    document.addEventListener("pointerdown", event => { pressed = outside(event); });
+    document.addEventListener("click", event => {
+      const dialog = outside(event);
+      if (dialog && dialog === pressed) dialog.close();
+      pressed = null;
+    });
   }
   function init(id, menuId, toggleId) {
     if (!apps[id]) throw new Error("Onbekend WCC-onderdeel.");
@@ -153,8 +183,10 @@ globalThis.WccShell = (() => {
     }
     const notice = document.createElement("p"); notice.className = "wcc-menu-status"; notice.setAttribute("role", "status");
     menu.querySelector(".dialog-header").after(nav, notice);
+    initSpeedHome();
     initSpeedMenu(nav);
-    initInstallation(notice);
+    initAbout();
+    initBackdropClose();
     const homeButton = document.createElement("button"); homeButton.type = "button"; homeButton.className = "wcc-home-button";
     homeButton.setAttribute("aria-label", "Home"); homeButton.title = "Home";
     const homeIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -187,11 +219,17 @@ globalThis.WccShell = (() => {
       else report("Ongeldige teamsnelheid; kies 1 tot 30 km/u.");
     }
     url.searchParams.delete("wcc-speed");
+    const section = url.searchParams.get("wcc-section");
+    if (section !== null) {
+      if (/^[a-z-]+$/.test(section)) requestedSection = section;
+      else report("Onbekend knelpunt in de link.");
+      url.searchParams.delete("wcc-section");
+    }
     url.searchParams.delete("wcc-open"); url.searchParams.delete("wcc-layer"); url.searchParams.delete("wcc-role");
     if (url.href !== location.href) history.replaceState(history.state, "", url.href);
     history.scrollRestoration = "manual";
     if (opened) { write(roleKey, read(roleKey, ["deelnemer", "supporter"]) || "deelnemer"); visible(false); }
-    else home();
+    else { home(); introduceAbout(); }
   }
   function addMapExpander(map) {
     const control = L.control({ position: "topright" });
@@ -330,92 +368,99 @@ globalThis.WccShell = (() => {
       return fallback;
     }
   }
+  function addSpeedControl(input, output, finish) {
+    input.min = "1"; input.max = "30"; input.step = "0.1";
+    input.value = String(teamSpeed(10));
+    input.addEventListener("input", () => {
+      const speed = Number(input.value);
+      if (!validSpeed(speed)) { report("Kies een teamsnelheid tussen 1 en 30 km/u."); return; }
+      setTeamSpeed(speed);
+    });
+    speedControls.push({ input, output, finish });
+    renderSpeed(Number(input.value));
+  }
+  function initAbout() {
+    const dialog = document.getElementById("wcc-about"), button = document.getElementById("wcc-about-open");
+    if (!dialog || !button) throw new Error("Uitleg over de app ontbreekt op de WCC-home.");
+    button.onclick = () => { clearTimeout(aboutTimer); aboutAnimation?.cancel(); dialog.showModal(); };
+    dialog.addEventListener("close", () => clearTimeout(aboutTimer));
+    dialog.addEventListener("keydown", event => {
+      if (event.key === "Escape") { event.preventDefault(); dialog.close(); }
+    });
+  }
+  // First visit: show the explanation briefly, then shrink it into the info button so people know where to find it.
+  function introduceAbout() {
+    if (read(aboutKey, ["1"])) return;
+    write(aboutKey, "1");
+    const dialog = document.getElementById("wcc-about"), button = document.getElementById("wcc-about-open");
+    dialog.showModal();
+    let intro = true;
+    dialog.addEventListener("close", () => { intro = false; }, { once: true });
+    const start = () => aboutTimer = setTimeout(() => {
+      if (!intro || !dialog.open) return;
+      if (!dialog.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { dialog.close(); return; }
+      const from = dialog.getBoundingClientRect(), to = button.getBoundingClientRect();
+      const x = to.left + to.width / 2 - (from.left + from.width / 2), y = to.top + to.height / 2 - (from.top + from.height / 2);
+      aboutAnimation = dialog.animate([
+        { transform: "none", opacity: 1 },
+        { transform: `translate(${x}px, ${y}px) scale(.05)`, opacity: 0 }
+      ], { duration: 600, easing: "cubic-bezier(.5, 0, .75, 0)" });
+      aboutAnimation.onfinish = () => {
+        aboutAnimation = null;
+        dialog.close();
+        button.animate?.([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 400 });
+      };
+    }, 1000);
+    if (document.readyState === "complete") start();
+    else addEventListener("load", start, { once: true });
+  }
+  function initSpeedHome() {
+    const input = document.getElementById("wcc-home-speed");
+    const output = document.getElementById("wcc-home-speed-value");
+    const finish = document.getElementById("wcc-home-finish");
+    if (!input || !output || !finish) throw new Error("Teamsnelheid op de WCC-home ontbreekt.");
+    addSpeedControl(input, output, finish);
+  }
   function initSpeedMenu(nav) {
     const section = document.createElement("section");
     section.className = "wcc-speed-settings";
     const label = document.createElement("label");
     label.htmlFor = "wcc-team-speed";
     label.textContent = "Verwachte teamsnelheid";
-    speedInput = document.createElement("input");
-    speedInput.id = "wcc-team-speed";
-    speedInput.type = "range";
-    speedInput.min = "1"; speedInput.max = "30"; speedInput.step = "0.5";
-    speedInput.value = String(teamSpeed(10));
-    speedOutput = document.createElement("output");
-    speedOutput.htmlFor = speedInput.id;
-    finishOutput = document.createElement("p");
-    finishOutput.id = "wcc-team-finish";
-    finishOutput.setAttribute("aria-live", "polite");
-    speedInput.addEventListener("input", () => {
-      const speed = Number(speedInput.value);
-      if (!validSpeed(speed)) { report("Kies een teamsnelheid tussen 1 en 30 km/u."); return; }
-      write(speedKey, String(speed));
-      document.dispatchEvent(new CustomEvent("wcc-speed-change", { detail: { speed } }));
-    });
-    section.append(label, speedOutput, speedInput, finishOutput);
+    const input = document.createElement("input");
+    input.id = "wcc-team-speed";
+    input.type = "range";
+    const output = document.createElement("output");
+    output.htmlFor = input.id;
+    const finish = document.createElement("p");
+    finish.id = "wcc-team-finish";
+    finish.setAttribute("aria-live", "polite");
+    section.append(label, output, input, finish);
     nav.after(section);
+    addSpeedControl(input, output, finish);
+  }
+  function renderSpeed(speed) {
+    const text = speed.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " km/u";
+    const finishText = teamPlan ? arrivalText(new Date(teamPlan.start.getTime() + teamPlan.total * 3600 / speed), teamPlan.start) : "";
+    for (const { input, output, finish } of speedControls) {
+      input.value = String(speed);
+      input.setAttribute("aria-valuetext", text);
+      output.textContent = text;
+      finish.textContent = finishText;
+    }
+  }
+  function setTeamSpeed(speed) {
+    if (!validSpeed(speed)) throw new Error("Kies een teamsnelheid tussen 1 en 30 km/u.");
+    write(speedKey, String(speed));
+    renderSpeed(speed);
+    document.dispatchEvent(new CustomEvent("wcc-speed-change", { detail: { speed } }));
   }
   function updateTeamPlan(total, start, speed) {
     if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(start?.getTime?.()) || !validSpeed(speed)) {
       throw new Error("Ongeldige route, starttijd of teamsnelheid.");
     }
-    speedInput.value = String(speed);
-    speedOutput.textContent = speed.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " km/u";
-    speedInput.setAttribute("aria-valuetext", speedOutput.textContent);
-    finishOutput.textContent = arrivalText(new Date(start.getTime() + total * 3600 / speed), start);
-  }
-  function installed() {
-    return globalThis.matchMedia("(display-mode: standalone)").matches || globalThis.navigator.standalone === true;
-  }
-  function updateInstallation() {
-    for (const node of document.querySelectorAll(".wcc-install-invitation, .wcc-install-menu")) node.hidden = installed();
-  }
-  function installMessage(text) {
-    for (const node of document.querySelectorAll(".wcc-install-help")) {
-      node.textContent = text;
-      node.hidden = false;
-    }
-  }
-  async function installApp() {
-    if (installPrompt) {
-      const prompt = installPrompt;
-      installPrompt = null;
-      try {
-        await prompt.prompt();
-        const choice = await prompt.userChoice;
-        installMessage(choice.outcome === "accepted"
-          ? "WCC wordt aan je startscherm toegevoegd."
-          : "Je kunt WCC later toevoegen via het menu.");
-      } catch (error) { report("App installeren mislukt: " + error.message); }
-      return;
-    }
-    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    installMessage(ios
-      ? "Open WCC in Safari. Tik op Deel, kies ‘Zet op beginscherm’ en daarna ‘Voeg toe’."
-      : "Open het browsermenu (⋮) en kies ‘App installeren’ of ‘Toevoegen aan startscherm’. Op je computer kan dit ook via het installatie-icoon in de adresbalk.");
-  }
-  function initInstallation(notice) {
-    const section = document.createElement("section");
-    section.className = "wcc-install-menu";
-    const button = document.createElement("button");
-    button.type = "button"; button.textContent = "Zet WCC op je startscherm";
-    const help = document.createElement("p");
-    help.className = "wcc-install-help"; help.hidden = true;
-    help.setAttribute("role", "status");
-    section.append(button, help); notice.after(section);
-    button.addEventListener("click", installApp);
-    for (const homeButton of document.querySelectorAll("[data-wcc-install]")) homeButton.addEventListener("click", installApp);
-    globalThis.addEventListener("beforeinstallprompt", event => {
-      event.preventDefault();
-      installPrompt = event;
-      updateInstallation();
-    });
-    globalThis.addEventListener("appinstalled", () => {
-      installPrompt = null;
-      for (const node of document.querySelectorAll(".wcc-install-invitation, .wcc-install-menu")) node.hidden = true;
-    });
-    updateInstallation();
+    teamPlan = { total, start };
+    renderSpeed(speed);
   }
   function positionMarker(point, description) {
     const pin = document.createElement("div");
@@ -440,5 +485,5 @@ globalThis.WccShell = (() => {
     icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>';
     return icon;
   }
-  return { init, home, setCurrentApp, addMapLayers, focusRoutePosition, teamSpeed, updateTeamPlan, destination, positionMarker, arrivalText, darkIcon };
+  return { init, home, setCurrentApp, openSection, takeRequestedSection, addMapLayers, focusRoutePosition, teamSpeed, setTeamSpeed, updateTeamPlan, destination, positionMarker, arrivalText, darkIcon };
 })();

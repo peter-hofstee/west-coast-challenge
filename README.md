@@ -1,4 +1,4 @@
-# West Coast Challenge - Strandadvies en Wisselplanner
+# West Coast Challenge - Voorbereiden en Onderweg
 
 Open [index.html](index.html) rechtstreeks in een browser. De aangeleverde Garmin-route
 is ingebouwd; een andere aaneengesloten GPX-track of GPX-route kan lokaal worden geladen.
@@ -12,10 +12,17 @@ Na de laatste video begint de hele reeks opnieuw. Alle vier video's zijn
 ingebouwd als MP4/H.264 en spelen zonder geluid, ook bij lokaal openen.
 De home toont `12 december 2026 · 04:30`, een live-afteller zonder "Nog",
 de WCC-website als URL en klein `© 2026 Peter Hofstee - fouten voorbehouden.`
-Een schakelaar kiest **Deelnemer** (standaard, beveelt de **Wisselplanner** aan) of
-**Supporter** (beveelt **Waar zijn ze?** aan). De rol wordt onthouden (`wcc-role-v1`) en
+Rechtsboven opent een klein info-icoon **Over deze app**: het idee van Peter &
+Lennart als deelnemers, wat elk onderdeel doet en dat dit geen officiële WCC-app is.
+Bij het eerste bezoek verschijnt deze uitleg één seconde en krimpt dan naar het icoon.
+Elk venster in de apps sluit met de sluitknop, Escape of een klik buiten het venster.
+Een schakelaar kiest **Deelnemer** (standaard) of **Supporter** (beveelt **Waar zijn ze?**
+aan). Voor Deelnemer hangt de aanbeveling af van de datum: tot 12 december 2026
+00:00 (Nederlandse tijd) is dat **Voorbereiden**, vanaf de wedstrijddag **Onderweg**. De rol wordt onthouden (`wcc-role-v1`) en
 de bijbehorende knop wordt gemarkeerd. De startpagina wacht op een keuze:
-Deelnemer ziet **Strandadvies** en **Wisselplanner**; Supporter ziet alleen
+Deelnemer ziet **Voorbereiden** (knelpunten, hoogwater en opgangen per stuk;
+`strandknelpunten.html`) en **Onderweg** (volgende wissel, opgang en navigatie;
+`index.html`); Supporter ziet alleen
 **Waar zijn ze?**.
 Een onderdeel openen verandert je rolkeuze niet. Bij wisselen tussen lokale
 HTML-bestanden wordt de rol via `wcc-role` overgedragen, bewaard en vervolgens
@@ -25,10 +32,14 @@ De hamburgerknop opent het menu in alle onderdelen. De **Home**-knop links opent
 de startpagina om van onderdeel te wisselen. Bewaarde plannen blijven behouden.
 
 Beide toepassingen gebruiken dezelfde compacte mobiele kop, knoppen en kaartlagen.
-Het menu bevat een gedeelde schuifbalk voor de verwachte teamsnelheid (1–30 km/u,
-stappen van 0,5). Tijdens het schuiven worden de schatting en **Finish ~HH:mm**
+De home en het menu bevatten een gedeelde schuifbalk voor de verwachte teamsnelheid
+(1–30 km/u, stappen van 0,1). Op de home staan alleen de schuifbalk, het tempo en
+**Finish ~HH:mm**. Tijdens het schuiven worden de schatting en de finishtijd
 direct bijgewerkt. De gekozen snelheid blijft bewaard en wordt meegenomen naar
-andere onderdelen. De finishtijd rekent zonder stops, bootwachttijd of omwegen.
+andere onderdelen. Als een supporter een waarneming toevoegt of verwijdert, wordt
+de teamsnelheid aangepast aan het gemiddelde tempo sinds de start volgens de
+laatste waarneming, zodat alle onderdelen dezelfde positie tonen.
+De finishtijd rekent zonder stops, bootwachttijd of omwegen.
 De copyrightregel staat alleen op de home.
 Plaats en status staan naast elkaar; lange plaatsnamen worden visueel ingekort
 en blijven volledig beschikbaar in de puntdetails. De opgangkop toont alleen
@@ -56,13 +67,8 @@ en daarna uit de URL verwijderd. Onafhankelijk geopende tabs synchroniseren niet
 automatisch. Op een website delen beide pagina's de voorkeuren binnen dezelfde
 origin.
 
-Op de home staat rechts een compacte knop **Op startscherm zetten**, zonder
-extra vraagtekst.
-Dezelfde optie staat in het hamburger-menu. Ondersteunde browsers tonen na een
-tik de eigen installatieprompt. Op iPhone/iPad staan er instructies voor Safari:
-**Deel → Zet op beginscherm → Voeg toe**. Andere browsers gebruiken hun
-installatie- of startschermoptie. Een al als app geopende WCC toont de uitnodiging
-niet opnieuw. Alle app-pagina's delen hetzelfde manifest en startschermicoon.
+Er is geen knop meer om WCC op het startscherm te zetten; dat kan nog via de
+browser zelf. Alle app-pagina's delen hetzelfde manifest en startschermicoon.
 Installeren maakt de kaarttegels niet offline beschikbaar.
 
 De vormgeving sluit aan bij de [West Coast Challenge-website](https://www.westcoastchallenge.nl/):
@@ -163,7 +169,9 @@ na de toestemmingsvraag bij het openen van **Waar ben ik?** of na een tik op
    duinen zelf: de kaartapp garandeert niet dat het strand wordt vermeden.
    Bij een bekend fietsverbod is het icoon uitgeschakeld.
    De kaart toont deze opgangen en het komende routevak; tik op een opgang om in
-   te zoomen. Knelpunten en opganggegevens zijn dezelfde als in Strandadvies.
+   te zoomen. Knelpunten en opganggegevens zijn dezelfde als in Voorbereiden.
+   **Meer over dit knelpunt** (of **Meer over** het eerstvolgende stuk binnen 10 km)
+   opent dat knelpunt direct in Voorbereiden via de eenmalige parameter `wcc-section`.
    Groen betekent **Strand vermoedelijk goed**, niet dat de opgangen bevestigd zijn.
    Vast mul strand is rood, controletrajecten/hoogwatermarge oranje en
    parcoursomleggingen blauw. Zonder getijgegevens wordt geen groene indicatie gegeven.
@@ -272,35 +280,36 @@ De kop bevat geen subtitel of navigatielinks.
 De gedeelde startpagina laat je kiezen tussen beide onderdelen zoals hierboven
 beschreven, met de video van de loper subtiel achter de donkere achtergrond.
 De video en het bestaande favicon zijn ingebouwd.
-Na kiezen toont de kop **WCC - Strandadvies** en wordt de bediening beschikbaar.
+Na kiezen toont de kop **WCC - Voorbereiden** en wordt de bediening beschikbaar.
 De naam van het geselecteerde knelpunt staat boven de kaart. Bij openen kiest
-Strandadvies op basis van de huidige Nederlandse kloktijd en het teamtempo het
-knelpunt waarin je bent, of anders het eerstvolgende. Voor de wedstrijddag wordt
-die kloktijd gesimuleerd op de wedstrijddatum, net als in de Wisselplanner.
+Voorbereiden op basis van de huidige Nederlandse kloktijd en het teamtempo het
+knelpunt waarin je bent, of anders het eerstvolgende. Kom je via **Meer over dit
+knelpunt** uit Onderweg, dan opent precies dat knelpunt. Voor de wedstrijddag wordt
+die kloktijd gesimuleerd op de wedstrijddatum, net als in Onderweg.
 Een compacte regel toont tijd, routekilometer en **In dit knelpunt** of de
 afstand tot het volgende stuk. De kaart toont ook de geschatte positie; na de
 finish blijft het finishstuk geselecteerd. **Vorige** en **Volgende** laten je
 vrij bladeren; **Op huidig tijdstip** keert terug naar de automatische keuze.
 Bewaarde toegangsafspraken en instellingen blijven behouden.
 `sync-shell.cjs` synchroniseert ook de gedeelde `route-core` uit `index.html`
-naar Strandadvies, zodat beide toepassingen dezelfde tijdsberekening gebruiken.
+naar Voorbereiden, zodat beide toepassingen dezelfde tijdsberekening gebruiken.
 Het kleine lagenicoon rechtsboven opent alleen **Kaart** en **Luchtfoto**.
 De kaart wordt hoger op een hoger scherm. Hoverlabels breken lange tekst af en
 blijven links uitgelijnd. **A** betekent strand af, **B** weer op; bij de
 overtocht zijn dat naar/na de overtocht en bij het finishstuk is B de finish.
 De betekenis staat ook onder de kaart en bij het punt zelf.
 Een opvallend viziericoon met **Onze positie** rechts ernaast markeert
-de tijdspositie. De Wisselplanner gebruikt hetzelfde icoon. De popup en
+de tijdspositie. Onderweg gebruikt hetzelfde icoon. De popup en
 positie-informatie onderscheiden de schatting van een aangevraagde GPS-meting.
 Kilometerbolletjes zijn klein; het getal geeft de afstand vanaf de start in km aan.
 Na een keuze sluit het lagenmenu automatisch.
 Route, opgangen en zoom blijven daarbij behouden. De luchtfoto's komen uit
 de openbare PDOK Actueel_ortho25-WMTS en vereisen internet, geen API-sleutel.
 Het zijn luchtfoto's, geen live satellietbeelden of bewijs van actuele toegang.
-De GPX, Leaflet, lettertypen en rekenkern zijn ingebouwd zoals in de wisselplanner.
+De GPX, Leaflet, lettertypen en rekenkern zijn ingebouwd zoals in Onderweg.
 Rood markeert structureel zwaar zand, oranje conditionele risico's en blauw verplichte
 parcourspassages. Grijs is overige route, geen garantie voor goed of veilig strand.
-Strandadvies toont de hoogwaterreferentie voor Hoek van Holland op 12 december
+Voorbereiden toont de hoogwaterreferentie voor Hoek van Holland op 12 december
 2026: 04:32 en 16:48, geverifieerd op 29 november via het
 [officiele parcours](https://www.westcoastchallenge.nl/parcours).
 Een indicatief adviesvenster loopt vanaf elk hoogwater tot precies een uur erna.

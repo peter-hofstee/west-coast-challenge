@@ -469,6 +469,7 @@
         try {
           saveObservations(observations.filter(observation => observation.id !== item.id));
           renderTracking();
+          syncTeamSpeedToObservations();
           status("Waarneming verwijderd.");
         } catch (error) { status("Waarneming verwijderen mislukt: " + error.message, true); }
       };
@@ -482,6 +483,15 @@
       }).bindPopup(predictionText(latestPrediction)).addTo(trackerLayer);
     }
     if (currentView === "me") render(false);
+  }
+  function syncTeamSpeedToObservations() {
+    if (!latestMetrics.length) return;
+    const observed = Math.round(latestMetrics.at(-1).averageSpeed * 10) / 10;
+    if (!Number.isFinite(observed) || observed < 1 || observed > 30) {
+      status("Waargenomen tempo " + formatSpeed(observed) + " valt buiten 1-30 km/u; teamsnelheid niet aangepast.", true);
+      return;
+    }
+    if (observed !== Number($("speed").value)) WccShell.setTeamSpeed(observed);
   }
   function resetObservations() {
     if (!observations.length && !storageError) return;
@@ -508,6 +518,7 @@
       saveObservations([...observations, observation]);
       clearEditor();
       renderTracking();
+      syncTeamSpeedToObservations();
       if (currentView === "me") {
         if (focusTarget === "team") useTime(false);
         $("observation-dialog").close();

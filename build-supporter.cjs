@@ -25,7 +25,7 @@ supporterData.items.push(...accesses);
 const coreJs = read("supporter-core.js"), appJs = read("supporter-app.js");
 const supporterDataJson = JSON.stringify(supporterData);
 if (/<\/script/i.test(supporterDataJson + places.replace(/<\/script>$/, "") + coreJs + appJs)) throw new Error("Supporterbron bevat een script-einde.");
-const prefix = beach.slice(0, cut).replace("<title>Strandadvies - West Coast Challenge</title>", "<title>Waar zijn ze? - West Coast Challenge</title>");
+const prefix = beach.slice(0, cut).replace("<title>Voorbereiden - West Coast Challenge</title>", "<title>Waar zijn ze? - West Coast Challenge</title>");
 const body = `${header}
   <main inert>
     <div class="supporter-views" role="group" aria-label="Supporterweergave">
@@ -130,7 +130,7 @@ const body = `${header}
       <div class="settings">
         <label>Wedstrijddatum<input id="date" type="date" value="2026-12-12"></label>
         <label>Starttijd<input id="time" class="time-24h" type="text" inputmode="text" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" value="04:30" required></label>
-        <label>Teamtempo km/u<input id="speed" type="number" min="1" max="30" step=".5" value="10"></label>
+        <label>Teamtempo km/u<input id="speed" type="number" min="1" max="30" step=".1" value="10"></label>
       </div>
     </details>
   </dialog>

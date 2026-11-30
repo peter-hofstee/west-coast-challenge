@@ -7,7 +7,7 @@ const source = readFileSync(join(__dirname, "wcc-shell.js"), "utf8");
 
 function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now = Date.now()) {
   const storage = new Map(Object.entries(values)), timers = [], notices = [];
-  const intervals = [], created = [], dispatched = [], windowEvents = {}, mapControls = [];
+  const intervals = [], created = [], dispatched = [], windowEvents = {}, documentEvents = {}, mapControls = [];
   const node = (tagName = "DIV") => ({
     tagName, inert: false, open: false, hidden: false, dataset: {}, textContent: "",
     attributes: {}, handlers: {}, classList: { values: {}, toggle(key, value) { this.values[key] = value; }, add() {} }, setAttribute(key, value) { this.attributes[key] = value; }, append() {}, prepend() {}, after() {}, focus() {},
@@ -23,7 +23,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     play() { this.plays++; return Promise.resolve(); }
   };
   const title = node(), toggle = node();
-  const installInvitation = node(), installButton = node();
+  const homeSpeed = node("INPUT"), homeSpeedValue = node("OUTPUT"), homeFinish = node("P");
   const choices = [
     { id: "wisselplanner", role: "deelnemer" },
     { id: "strandadvies", role: "deelnemer" },
@@ -31,10 +31,10 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     { id: "supporter-location", role: "supporter" }
   ].map(({ id, role }) => ({ ...node(), dataset: { wccChoice: id, wccOnly: role } }));
   const roles = ["deelnemer", "supporter"].map(role => ({ ...node(), dataset: { wccRole: role } }));
-  const elements = { "startup-screen": screen, "menu": menu, "toggle": toggle, "startup-countdown": countdown };
+  const elements = { "startup-screen": screen, "menu": menu, "toggle": toggle, "startup-countdown": countdown, "wcc-home-speed": homeSpeed, "wcc-home-speed-value": homeSpeedValue, "wcc-home-finish": homeFinish, "wcc-about": node("DIALOG"), "wcc-about-open": node("BUTTON") };
   menu.querySelector = () => node();
   const context = {
-    URL, Event, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
+    URL, Event, HTMLDialogElement: class {}, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
     navigator: { userAgent: "Test browser", platform: "", maxTouchPoints: 0 },
     matchMedia: () => ({ matches: false }),
     addEventListener(type, handler) { windowEvents[type] = handler; },
@@ -47,6 +47,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     setInterval(fn, delay) { const timer = { fn, delay, active: true }; intervals.push(timer); return timer; },
     clearInterval(timer) { if (timer) timer.active = false; },
     document: {
+      addEventListener(type, handler) { documentEvents[type] = handler; },
       dispatchEvent(event) { dispatched.push(event); },
       body: { children: [header, main, menu, screen], classList: { toggle() {} } },
       documentElement: { dataset: {} },
@@ -63,15 +64,12 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
         if (selector === "[data-wcc-only]") return choices;
         if (selector === "[data-wcc-role]") return roles;
         if (selector === "dialog[open]") return menu.open ? [menu] : [];
-        if (selector === "[data-wcc-install]") return [installButton];
-        if (selector === ".wcc-install-invitation, .wcc-install-menu") return [installInvitation, ...created.filter(item => item.className === "wcc-install-menu")];
-        if (selector === ".wcc-install-help") return created.filter(item => item.className === "wcc-install-help");
         return [{ ...node(), set textContent(message) { notices.push(message); } }];
       }
     }
   };
   runInNewContext(source, context);
-  return { shell: context.WccShell, context, storage, timers, intervals, main, screen, countdown, choices, roles, notices, node, control, mapControls, video, videoEvents, created, dispatched, windowEvents, toggle, installInvitation, installButton, setNow(value) { now = value; } };
+  return { shell: context.WccShell, context, storage, timers, intervals, main, screen, countdown, choices, roles, notices, node, control, mapControls, video, videoEvents, created, dispatched, windowEvents, documentEvents, toggle, homeSpeed, homeSpeedValue, homeFinish, about: elements["wcc-about"], setNow(value) { now = value; } };
 }
 
 test("home videos continue in order and repeat the complete playlist", () => {
@@ -122,7 +120,7 @@ test("countdown omits the word 'Nog' and stops after the event start", () => {
 });
 
 test("startup waits for a choice; the toggle only saves the role and Home stays open", () => {
-  const h = harness({}, "file:///C:/wcc/index.html");
+  const h = harness({ "wcc-about-seen-v1": "1" }, "file:///C:/wcc/index.html");
   h.shell.init("wisselplanner", "menu", "toggle");
   assert.equal(h.main.inert, true);
   assert.equal(h.timers.length, 0);
@@ -147,6 +145,68 @@ test("supporter home offers Waar zijn ze? and Waar ben ik?", () => {
   assert.equal(h.choices[1].hidden, false);
   assert.equal(h.choices[2].hidden, true);
   assert.equal(h.choices[3].hidden, true);
+});
+
+test("clicking the backdrop closes a modal dialog, clicks inside or drags out do not", () => {
+  const h = harness({ "wcc-about-seen-v1": "1" });
+  h.shell.init("strandadvies", "menu", "toggle");
+  const dialog = Object.assign(Object.create(h.context.HTMLDialogElement.prototype), {
+    open: true, matches: selector => selector === ":modal", close() { this.open = false; },
+    getBoundingClientRect: () => ({ left: 100, right: 300, top: 100, bottom: 300 })
+  });
+  const press = (down, up) => {
+    h.documentEvents.pointerdown({ target: dialog, ...down });
+    h.documentEvents.click({ target: dialog, ...up });
+  };
+  press({ clientX: 150, clientY: 150 }, { clientX: 150, clientY: 150 });
+  assert.equal(dialog.open, true);
+  press({ clientX: 150, clientY: 150 }, { clientX: 20, clientY: 20 });
+  assert.equal(dialog.open, true);
+  press({ clientX: 20, clientY: 20 }, { clientX: 20, clientY: 20 });
+  assert.equal(dialog.open, false);
+});
+
+test("Over deze app appears briefly on the first Home visit only", () => {
+  const h = harness({}, "file:///C:/wcc/index.html");
+  h.shell.init("wisselplanner", "menu", "toggle");
+  assert.equal(h.about.open, true);
+  assert.equal(h.storage.get("wcc-about-seen-v1"), "1");
+  h.windowEvents.load();
+  const intro = h.timers.find(timer => timer.delay === 1000);
+  intro.fn();
+  assert.equal(h.about.open, false);
+  const again = harness(Object.fromEntries(h.storage), "file:///C:/wcc/index.html");
+  again.shell.init("wisselplanner", "menu", "toggle");
+  assert.equal(again.about.open, false);
+  const opened = harness({}, "file:///C:/wcc/index.html?wcc-open=1");
+  opened.shell.init("wisselplanner", "menu", "toggle");
+  assert.equal(opened.about.open, false);
+});
+
+test("participant home recommends Voorbereiden before race day and Onderweg from race day", () => {
+  const before = harness({}, "file:///C:/wcc/index.html", Date.parse("2026-12-11T23:59:00+01:00"));
+  before.shell.init("wisselplanner", "menu", "toggle");
+  assert.equal(before.choices[1].classList.values.recommended, true);
+  assert.equal(before.choices[0].classList.values.recommended, false);
+  const raceDay = harness({}, "file:///C:/wcc/index.html", Date.parse("2026-12-12T00:00:00+01:00"));
+  raceDay.shell.init("wisselplanner", "menu", "toggle");
+  assert.equal(raceDay.choices[0].classList.values.recommended, true);
+  assert.equal(raceDay.choices[1].classList.values.recommended, false);
+});
+
+test("Onderweg opens a knelpunt in Voorbereiden once and strips it from the address", () => {
+  const h = harness({}, "file:///C:/wcc/index.html");
+  h.shell.init("wisselplanner", "menu", "toggle");
+  h.shell.openSection("katwijk");
+  const url = new URL(h.context.location.assigned);
+  assert.equal(url.pathname, "/C:/wcc/strandknelpunten.html");
+  assert.equal(url.searchParams.get("wcc-section"), "katwijk");
+  assert.throws(() => h.shell.openSection("<script>"), /Onbekend knelpunt/);
+  const incoming = harness({}, url.href);
+  incoming.shell.init("strandadvies", "menu", "toggle");
+  assert.equal(new URL(incoming.context.location.href).searchParams.has("wcc-section"), false);
+  assert.equal(incoming.shell.takeRequestedSection(), "katwijk");
+  assert.equal(incoming.shell.takeRequestedSection(), null);
 });
 
 test("Waar ben ik? opens the supporter locations view", () => {
@@ -246,7 +306,7 @@ test("map layers default to imagery when no layer preference is saved", () => {
 });
 
 test("invalid stored choices are reported and require a fresh choice", () => {
-  const h = harness({ "wcc-role-v1": "unknown" });
+  const h = harness({ "wcc-role-v1": "unknown", "wcc-about-seen-v1": "1" });
   h.shell.init("strandadvies", "menu", "toggle");
   assert.ok(h.notices.some(message => message.includes("Voorkeur niet geladen")));
   assert.equal(h.timers.length, 0);
@@ -343,35 +403,25 @@ test("speed slider saves and transfers speed and previews the earlier finish", (
   assert.equal(new URL(incoming.context.location.href).searchParams.has("wcc-speed"), false);
 });
 
-test("installation uses a native prompt on a button gesture and offers iOS instructions otherwise", async () => {
-  const h = harness();
-  h.context.navigator.userAgent = "iPhone";
+test("home speed slider shows speed and finish and stays synchronized with the menu slider", () => {
+  const h = harness({ "wcc-team-speed-v1": "12" });
   h.shell.init("strandadvies", "menu", "toggle");
-  await h.installButton.handlers.click();
-  const help = h.created.find(node => node.className === "wcc-install-help");
-  assert.match(help.textContent, /Safari.*Deel.*Zet op beginscherm/);
-  let prevented = false, prompted = false;
-  h.windowEvents.beforeinstallprompt({
-    preventDefault() { prevented = true; },
-    async prompt() { prompted = true; },
-    userChoice: Promise.resolve({ outcome: "accepted" })
-  });
-  assert.equal(prevented, true);
-  assert.equal(prompted, false);
-  const menuButton = h.created.find(node => node.textContent === "Zet WCC op je startscherm");
-  await menuButton.handlers.click();
-  assert.equal(prompted, true);
-  assert.match(help.textContent, /wordt.*toegevoegd/);
-  h.windowEvents.appinstalled();
-  assert.equal(h.installInvitation.hidden, true);
-});
-
-test("installed apps do not show another installation invitation", () => {
-  const h = harness();
-  h.context.matchMedia = () => ({ matches: true });
-  h.shell.init("strandadvies", "menu", "toggle");
-  assert.equal(h.installInvitation.hidden, true);
-  assert.equal(h.created.find(node => node.className === "wcc-install-menu").hidden, true);
+  assert.equal(h.homeSpeed.value, "12");
+  assert.equal(h.homeSpeedValue.textContent, "12 km/u");
+  const start = new Date("2026-12-12T03:30:00Z");
+  h.shell.updateTeamPlan(100000, start, 10);
+  assert.equal(h.homeFinish.textContent, "Finish ~14:30");
+  h.homeSpeed.value = "20";
+  h.homeSpeed.handlers.input();
+  const menuSlider = h.created.find(node => node.id === "wcc-team-speed");
+  assert.equal(menuSlider.value, "20");
+  assert.equal(h.homeFinish.textContent, "Finish ~09:30");
+  assert.equal(h.dispatched.at(-1).detail.speed, 20);
+  h.shell.setTeamSpeed(12.5);
+  assert.equal(h.storage.get("wcc-team-speed-v1"), "12.5");
+  assert.equal(h.homeSpeedValue.textContent, "12,5 km/u");
+  assert.equal(h.dispatched.at(-1).detail.speed, 12.5);
+  assert.throws(() => h.shell.setTeamSpeed(31));
 });
 
 test("route framing anchors the runner bottom-left and keeps the route and GPS ahead visible", () => {

@@ -27,6 +27,13 @@ const startupMedia = `<div class="startup-media" aria-hidden="true">
     </video>
   </div>`;
 const startupCopy = `<div class="startup-copy">
+      <button type="button" id="wcc-about-open" class="wcc-about-open" aria-haspopup="dialog" aria-label="Over deze app" title="Over deze app"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+      <dialog id="wcc-about" class="wcc-about" aria-labelledby="wcc-about-title">
+        <div class="dialog-header"><h2 id="wcc-about-title">Over deze app</h2><form method="dialog"><button>Sluiten</button></form></div>
+        <p>Deze app is bedacht door Peter &amp; Lennart, zelf deelnemers aan de West Coast Challenge. We wilden onderweg snel weten waar het strand lastig wordt, waar we kunnen wisselen en waar we elkaar terugvinden.</p>
+        <p>Voorbereiden helpt vooraf met knelpunten, hoogwater en opgangen. Onderweg toont tijdens de race de volgende wissel en opgang. Supporters zien waar het team ongeveer is.</p>
+        <p>Alles werkt offline en zonder account. Dit is geen officiële WCC-app: controleer opgangen en regels altijd ter plaatse.</p>
+      </dialog>
       <h1 class="startup-title">West Coast<br>Challenge</h1>
       <p class="startup-date">12 december 2026 · 04:30</p>
       <p id="startup-countdown" class="startup-countdown" role="timer" aria-label="Aftellen tot de start" aria-live="off"></p>
@@ -35,14 +42,15 @@ const startupCopy = `<div class="startup-copy">
         <button type="button" data-wcc-role="supporter" aria-pressed="false">Supporter</button>
       </div>
       <div class="start-choices">
-        <button type="button" data-wcc-choice="strandadvies" data-wcc-only="deelnemer"><strong>Strandadvies</strong><small>Knelpunten en opgangen</small></button>
-        <button type="button" data-wcc-choice="wisselplanner" data-wcc-only="deelnemer"><strong>Wisselplanner</strong><small>Wisselen en elkaar terugvinden</small></button>
+        <button type="button" data-wcc-choice="strandadvies" data-wcc-only="deelnemer"><strong>Voorbereiden</strong><small>Knelpunten, hoogwater en opgangen per stuk</small></button>
+        <button type="button" data-wcc-choice="wisselplanner" data-wcc-only="deelnemer"><strong>Onderweg</strong><small>Volgende wissel, opgang en navigatie</small></button>
         <button type="button" data-wcc-choice="supporter" data-wcc-only="supporter" hidden><strong>Waar zijn ze?</strong><small>Passages, tempo en verwachte finish</small></button>
         <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
       </div>
-      <section class="wcc-install-invitation">
-        <button type="button" data-wcc-install>Op startscherm zetten</button>
-        <p class="wcc-install-help" role="status" hidden></p>
+      <section class="wcc-home-speed" aria-label="Verwachte teamsnelheid">
+        <input id="wcc-home-speed" type="range" min="1" max="30" step="0.1" value="10" aria-label="Verwachte teamsnelheid">
+        <output id="wcc-home-speed-value" for="wcc-home-speed"></output>
+        <p id="wcc-home-finish" aria-live="polite"></p>
       </section>
       <p id="wcc-message" role="status"></p>
     </div>

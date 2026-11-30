@@ -189,8 +189,6 @@ globalThis.WccShell = (() => {
     currentApp = id;
     document.documentElement.dataset.wccApp = id;
   }
-  const appForRole = role => role === "supporter" ? "supporter"
-    : Date.now() < raceDayStart ? "strandadvies" : "wisselplanner";
   function showRole(role) {
     for (const button of document.querySelectorAll("[data-wcc-role]")) {
       button.setAttribute("aria-pressed", String(button.dataset.wccRole === role));
@@ -207,7 +205,6 @@ globalThis.WccShell = (() => {
     renderSimTime();
     const role = read(roleKey, ["deelnemer", "supporter"]) || "deelnemer";
     showRole(role);
-    document.querySelector('[data-wcc-choice="' + appForRole(role) + '"]').focus();
   }
   function initBackdropClose() {
     // Clicks on a modal's ::backdrop target the dialog itself; only close when press and release are both outside its box.
@@ -277,7 +274,12 @@ globalThis.WccShell = (() => {
       button.onclick = () => choose(key); nav.append(button);
     }
     const notice = document.createElement("p"); notice.className = "wcc-menu-status"; notice.setAttribute("role", "status");
-    menu.querySelector(".dialog-header").after(nav, notice);
+    const emergency = document.createElement("div"); emergency.className = "wcc-emergency";
+    emergency.innerHTML = '<strong>Nood op zee of strand</strong><span><a href="tel:112">Bel 112</a><a href="tel:09000111">Kustwacht 0900-0111</a></span><small>Vraag bij 112 naar de Kustwacht; die alarmeert de KNRM.</small>';
+    const donate = document.createElement("a"); donate.className = "action-link wcc-donate";
+    donate.href = "https://www.samenvoorknrm.nl/project/west-coast-challenge-2026"; donate.target = "_blank"; donate.rel = "noopener noreferrer";
+    donate.textContent = "Doneer aan de KNRM →";
+    menu.querySelector(".dialog-header").after(emergency, nav, donate, notice);
     initSpeedHome();
     initSpeedMenu(nav);
     initAbout();
@@ -801,6 +803,39 @@ globalThis.WccShell = (() => {
     const clock = new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     return "Finish ~" + (day.format(instant) === day.format(start) ? "" : day.format(instant) + " ") + clock.format(instant);
   }
+  // The six KNRM locations the clinic names for race day; the official site lists twelve coastal stations, but only these have a role in the race.
+  // Points: OSM station buildings, Sea You for Wijk aan Zee and the crossing at Seaport Marina for IJmuiden.
+  const knrm = [
+    { id: "knrm-hoek", name: "KNRM Hoek van Holland", role: "Start · botenhuis", point: [51.97742, 4.12626], note: "Start van de hele challenge om 04:30 bij het botenhuis, Stationsweg 25." },
+    { id: "knrm-noordwijk", name: "KNRM Noordwijk", role: "Verzorgingspost", point: [52.24943, 4.43574], note: "De clinic noemt hier een vaste KNRM-verzorgingspost." },
+    { id: "knrm-ijmuiden", name: "KNRM IJmuiden", role: "Bootovertocht", point: [52.4625, 4.5635], section: "ijmuiden", note: "De KNRM zet lopers, fietsers en fietsen over bij Seaport Marina. Limiet na de overtocht: 12:30." },
+    { id: "knrm-wijk", name: "Wijk aan Zee · Sea You", role: "Verzorgingspost · start halve", point: [52.46899, 4.57221], note: "Vaste verzorgingspost volgens de clinic; de halve challenge start hier om 11:00." },
+    { id: "knrm-petten", name: "KNRM Petten", role: "Verzorgingspost", point: [52.77172, 4.65991], note: "Verzorgingspost volgens de clinic. Officiële uiterste doorkomst 16:30." },
+    { id: "knrm-helder", name: "KNRM Den Helder", role: "Finish · botenhuis", point: [52.96312, 4.78025], section: "finish", note: "Finish bij het botenhuis achter de Texelboot; uiterlijk 20:00." }
+  ];
+  function knrmPosts(route) {
+    const planner = globalThis.RoutePlanner, full = route.full || route, offset = route.offset || 0;
+    return knrm.map(post => ({ ...post, meters: planner.project(full, post.point).meters - offset }))
+      .filter(post => post.meters >= -100 && post.meters <= route.total + 100)
+      .map(post => ({ ...post, meters: Math.min(route.total, Math.max(0, post.meters)) }))
+      .sort((a, b) => a.meters - b.meters);
+  }
+  const knrmLogo = '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAMAAADlCI9NAAAAYFBMVEVYVVabmZn30LXwo27Z2NjpcB3rgjrUuKZDP0CBfn+Cf4D+/v4iHiDqdCUlISMXExTobBe3tranpqaKiIghHR4RDQ7ulFfs6eY6Njf0t4343Mh2dHX75NbtikjGxcb2yasjQGaIAAAAIHRSTlP//////////////////////////////////////////3Fe9GAAAAQMSURBVHja7ZfbjqMwDIY5DZ1ZIAGahkI5vP9bbo7ghIR2RNVopfXFSDCO89V2foeoOGFdmldVOp4JUUQn1o55XVVVXQ2hAMT+nKALA9DL/RlBHwaArgA0DMCkAb6mMABp6AwsoXtA16DOQx3Dbqq55WMogKJI6ET7oggH8Ab7RwHGZOmZLUMXAGDsKet8ZdWULt2HAWitz79QQfaUJh8GqCyr62kJCiAQkqAAHCENC8DvJUlYANaP/adOATAzCfQTAOmU9smSDAMTo5RWBkOdDx+X4iWtatgI/ednwdgbCHR8H8Aw9e6UDr1x7sfUSAL8VFmm/gwA7zJ6gTOnG5YLL3xtnrnFrAPtk2Eclp57ngKQElN/Vfk0UUqnKefiL76HEtdX0iZLbI30PAfwBWZOLaKuWyQv6sObAPZxE/81PRSA2QjvAah+BVCMtK7fC1D7Adw3gGWyEU4BdOLAOaYOu4r55GaB6sxP8XBOCRN4A1TzJ0+X8ZVLY8X0YHyHFI9s6qRcBShN2SB6RWrHIWFS9P/D5CWAVpl6Vk/xZXOZY/6m0Y2pPMyvgSxugTX7TwW1rNneKN8IC7sh+fZxU8/z5qneqbUX+XRrjPhXtU4ZijILoLWX6Z0iJIzcpRuWjziGwcVLgmTMWbpgEyBWC5URTFoToJEOBKnkXPSCqOSGsADImIN4MjqDAYCXs3qyM4BKYByhtQFKGPqO1QIDIFLB790eoES3x8sAzEFnzARgCwXYz+oPAVSUXXBj7TGAyGoJeHcAoggzXnkBgM7S7Vq4AQiZnwEQ1lYEgaTaALIIkQugQ9jRAABA1uYIgK2d57jUBLMLgP3AJgYF2wBUA1i1gwAC7hBAJC/GjkoCAMJatNwBRLrVrO41ANgOcXaYAV73Tp8ldwZ4KZENwLJG1A57bQYAzO+P8DwCyEgpf0vmBigRPDGRjqwy8d0dAmj6oxJErl6CAIZF5um9xcUhgKb3NuH1GunDFP8OwBQqL8Dajs5jiDBTeNcp3HTALkNkpdYWgQ2AwNIdCZH8P5mdAKum7KT47juFCoC1KXkOsP4bzYUDgCDdIEhr0XoMW+wrggBgiEYz+pQQlY5psgKwZWJjdGv1CluIdqE1AEFshKNnPYCIJ4gGmLlK8F/5wDZA5u6eDaADEu7VgbseqL4M8DsHBrHAMHocDSMBMKBtLLh1oFUyvwuyAbB95N8dgJJQZpkHAM40N0BceJoZABR3rpcOgELTW30IALSLtwRx4WlmCJB1HgB9T7IGEgTwteoG4PFo7BnmBGidfWgAFN+H0zDms4h4Z8EzAEVPEP7xAmRIyoIXgPsTHsQYBn4AdQ+XADPRF+tsfy1X2iKv7vt743qd7+4ySom63bXcABD2FzhIhzOPNWsLAAAAAElFTkSuQmCC" alt="" aria-hidden="true">';
+  function knrmIcon(title = "KNRM") {
+    const icon = document.createElement("span");
+    icon.className = "wcc-knrm-icon"; icon.title = title;
+    icon.setAttribute("role", "img"); icon.setAttribute("aria-label", title);
+    icon.innerHTML = knrmLogo;
+    return icon;
+  }
+  function knrmMarker(post, description = post.name + " · " + post.role) {
+    const pin = document.createElement("div");
+    pin.className = "wcc-knrm-pin"; pin.innerHTML = knrmLogo;
+    return L.marker(post.point, {
+      icon: L.divIcon({ html: pin, className: "wcc-knrm-marker", iconSize: [48, 28], iconAnchor: [24, 14], popupAnchor: [0, -15] }),
+      title: description, zIndexOffset: 500
+    }).bindTooltip(post.name.replace(/^KNRM /, ""), { permanent: true, direction: "left", offset: [-25, 0], className: "wcc-knrm-label" });
+  }
   function darkIcon(title = "Donker") {
     const icon = document.createElement("span");
     icon.className = "wcc-dark-icon"; icon.title = title;
@@ -808,5 +843,5 @@ globalThis.WccShell = (() => {
     icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>';
     return icon;
   }
-  return { init, home, now, course, courseStart, courseRoute, courseName, setCurrentApp, openSection, takeRequestedSection, addMapLayers, focusRoutePosition, teamSpeed, setTeamSpeed, speedText, updateTeamPlan, destination, positionMarker, arrivalText, routeUrl, darkIcon };
+  return { init, home, now, course, courseStart, courseRoute, courseName, setCurrentApp, openSection, takeRequestedSection, addMapLayers, focusRoutePosition, teamSpeed, setTeamSpeed, speedText, updateTeamPlan, destination, positionMarker, arrivalText, routeUrl, darkIcon, knrmPosts, knrmIcon, knrmMarker };
 })();

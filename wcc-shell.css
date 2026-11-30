@@ -90,6 +90,12 @@ header h1 { margin-inline-end: auto; min-width: 0; }
 .wcc-position-marker { background: none; border: 0; }
 .wcc-position-pin { display: grid; place-items: center; width: 42px; height: 42px; border: 3px solid var(--cp-accent); border-radius: 50%; background: var(--cp-header-bg); color: var(--cp-header-fg); box-shadow: 0 0 0 5px var(--cp-accent-soft); }
 .wcc-position-pin svg { width: 26px; height: 26px; }
+.wcc-knrm-marker { background: none; border: 0; }
+.wcc-knrm-pin { display: grid; place-items: center; box-sizing: border-box; width: 48px; height: 28px; padding: 3px 4px; border: 2px solid #f26a21; border-radius: 6px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .45); }
+.leaflet-container .wcc-knrm-pin img, .wcc-knrm-pin img { display: block; width: 100%; height: auto; }
+.wcc-knrm-icon { display: inline-flex; align-items: center; flex: none; box-sizing: border-box; width: 2.4em; height: 1.3em; padding: .1em .2em; border-radius: .25em; background: #fff; vertical-align: -.3em; }
+.wcc-knrm-icon img { display: block; width: 100%; height: auto; }
+.leaflet-tooltip.wcc-knrm-label { padding: 2px 6px; border: 1px solid #f26a21; font-weight: 700; text-align: left; white-space: nowrap; }
 .wcc-endpoint-pin { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--cp-text); border-radius: 50%; background: var(--cp-accent); color: var(--cp-accent-fg); font: 700 14px "Segoe UI", sans-serif; }
 .map-endpoint-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 6px 12px; font-size: 12px; color: var(--cp-text-muted); }
 html[data-wcc-app="wisselplanner"][data-view="mobile"] main { margin: 12px auto; padding: 0 12px; gap: 12px; }
@@ -114,6 +120,13 @@ html[data-wcc-app="wisselplanner"] #menu-panel .settings input { max-width: 100%
 #menu-dialog details > summary, #settings-dialog details > summary { min-height: 36px; padding: 6px 0; font-size: 13px; }
 #menu-dialog p, #settings-dialog p { margin: 4px 0; font-size: 12px; }
 #menu-dialog p:empty, #settings-dialog p:empty { display: none; }
+.wcc-emergency { display: grid; gap: 4px; margin: 6px 0; padding: 6px 8px; border-left: 4px solid var(--cp-danger, #c62828); }
+.wcc-emergency strong { color: var(--cp-danger, #c62828); font: 600 14px "Oswald", "Segoe UI", sans-serif; text-transform: uppercase; }
+.wcc-emergency span { display: flex; flex-wrap: wrap; gap: 6px; }
+.wcc-emergency a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; background: var(--cp-danger, #c62828); color: #fff; font-weight: 700; text-decoration: none; }
+.wcc-emergency small { font-size: 12px; }
+#menu-dialog .wcc-donate { display: inline-flex; align-items: center; margin: 2px 0 4px; color: var(--cp-accent-hover); font-weight: 600; }
+.startup-emergency a { font-weight: 700; }
 html[data-wcc-app="wisselplanner"] #menu-panel { display: grid; gap: 0; }
 html[data-wcc-app="wisselplanner"] #menu-panel .menu-sections { gap: 0; }
 html[data-wcc-app="wisselplanner"] #menu-panel .card { border: 0; padding: 0; margin: 0; }

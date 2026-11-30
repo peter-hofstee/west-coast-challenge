@@ -172,18 +172,6 @@ test("supporter home offers Waar zijn ze? and Waar ben ik?", () => {
   assert.equal(reopened.roles[0].attributes["aria-pressed"], "true", "the chosen role is remembered");
 });
 
-test("participant home focuses Voorbereiden before race day and Onderweg from race day", () => {
-  const before = harness({}, "file:///C:/wcc/index.html", Date.parse("2026-12-11T23:59:00+01:00"));
-  let focused = null;
-  for (const choice of before.choices) choice.focus = () => { focused = choice.dataset.wccChoice; };
-  before.shell.init("wisselplanner", "menu", "toggle");
-  assert.equal(focused, "strandadvies");
-  const raceDay = harness({}, "file:///C:/wcc/index.html", Date.parse("2026-12-12T00:00:00+01:00"));
-  for (const choice of raceDay.choices) choice.focus = () => { focused = choice.dataset.wccChoice; };
-  raceDay.shell.init("wisselplanner", "menu", "toggle");
-  assert.equal(focused, "wisselplanner");
-});
-
 test("participant routes start at the estimated position before race day and at live GPS from race day", () => {
   const before = harness({}, undefined, Date.parse("2026-12-11T23:59:00+01:00"));
   const url = new URL(before.shell.routeUrl([52.1, 4.2], "bicycling", [52.05, 4.25]));
@@ -496,6 +484,21 @@ test("half challenge starts 11:00 at Sea You, skips the IJmuiden limit and count
   assert.deepEqual(json(half.waypoints), [{ point: [0, 100] }]);
   assert.equal(h.shell.courseName("Strandtrap km 124,7"), "Strandtrap km 55,7");
   assert.equal(half.full, full);
+});
+
+test("KNRM posts follow route order and the half challenge keeps only Sea You onwards", () => {
+  const h = harness({ "wcc-course-v1": "halve" });
+  const meters = { 51.97742: 0, 52.24943: 45000, 52.4625: 68300, 52.46899: 68970, 52.77172: 103300, 52.96312: 130000 };
+  h.context.RoutePlanner = {
+    pointAt: (route, value) => [0, value],
+    project: (route, point) => ({ meters: meters[point[0]] })
+  };
+  const full = { points: [[0, 0], [0, 130000]], cumulative: [0, 130000], total: 130000 };
+  const json = value => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(json(h.shell.knrmPosts(full).map(post => post.id)),
+    ["knrm-hoek", "knrm-noordwijk", "knrm-ijmuiden", "knrm-wijk", "knrm-petten", "knrm-helder"]);
+  const half = h.shell.knrmPosts(h.shell.courseRoute(full));
+  assert.deepEqual(json(half.map(post => [post.id, post.meters])), [["knrm-wijk", 0], ["knrm-petten", 34330], ["knrm-helder", 61030]]);
 });
 
 test("home speed slider shows speed and finish and stays synchronized with the menu slider", () => {

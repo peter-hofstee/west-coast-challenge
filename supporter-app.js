@@ -717,6 +717,7 @@
     trackerMap = L.map("tracker-map");
     WccShell.addMapLayers(trackerMap);
     L.polyline(route.points, { color: "#d62828", weight: 4 }).addTo(trackerMap);
+    for (const post of WccShell.knrmPosts(route)) WccShell.knrmMarker(post).addTo(trackerMap);
     trackerLayer = L.layerGroup().addTo(trackerMap);
     trackerPredictionLayer = L.layerGroup().addTo(trackerMap);
     selectedLayer = L.layerGroup().addTo(trackerMap);
@@ -731,6 +732,7 @@
     WccShell.addMapLayers(map);
     map.attributionControl.addAttribution('Voorzieningen: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap, ODbL</a>');
     L.polyline(route.points, { color: "#d62828", weight: 4 }).addTo(map);
+    for (const post of WccShell.knrmPosts(route)) WccShell.knrmMarker(post).addTo(map);
     markerLayer = L.layerGroup().addTo(map);
     predictionLayer = L.layerGroup().addTo(map);
     renderTracking();

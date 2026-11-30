@@ -90,7 +90,8 @@ const startupCopy = `<div class="startup-copy">
       <p id="wcc-message" role="status"></p>
     </div>
       <footer class="startup-footer">
-        <span>Meer info → <a href="https://www.westcoastchallenge.nl/" target="_blank" rel="noopener noreferrer">westcoastchallenge.nl</a></span>
+        <span>Meer info → <a href="https://www.westcoastchallenge.nl/" target="_blank" rel="noopener noreferrer">westcoastchallenge.nl</a> · <a href="https://www.samenvoorknrm.nl/project/west-coast-challenge-2026" target="_blank" rel="noopener noreferrer">Doneer</a></span>
+        <span class="startup-emergency">Nood op zee of strand: <a href="tel:112">112</a> · Kustwacht <a href="tel:09000111">0900-0111</a></span>
         <span class="startup-copyright">© 2026 Peter Hofstee - fouten voorbehouden.</span>
       </footer>
   </div>

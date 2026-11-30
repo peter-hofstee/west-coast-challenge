@@ -18,17 +18,20 @@ Bij het eerste bezoek verschijnt deze uitleg één seconde en krimpt dan naar he
 Elk venster in de apps sluit met de sluitknop, Escape of een klik buiten het venster.
 Een schakelaar kiest **Deelnemer** (standaard) of **Supporter**. De rol wordt
 onthouden (`wcc-role-v1`), ook na herladen en bij wisselen tussen de apps. De
-onderdelen krijgen geen extra kader; alleen de focus staat bij Deelnemer tot
-12 december 2026 00:00 (Nederlandse tijd) op **Voorbereiden** en vanaf de
-wedstrijddag op **Onderweg**. De startpagina wacht op een keuze:
+onderdelen krijgen geen extra kader of automatische focus. De startpagina wacht op een keuze:
 Deelnemer ziet **Voorbereiden** (knelpunten, hoogwater en opgangen per stuk;
 `strandknelpunten.html`) en **Onderweg** (volgende wissel, opgang en navigatie;
 `index.html`); Supporter ziet alleen
 **Waar zijn ze?**.
 Een onderdeel openen verandert je rolkeuze niet. Bij wisselen tussen lokale
 HTML-bestanden wordt de rol via `wcc-role` overgedragen, bewaard en vervolgens
-uit de URL verwijderd, net als de kaartlaag. De website-URL en copyrightregel
-staan alleen op de home, onderaan het scherm; op kleine schermen kan de home scrollen.
+uit de URL verwijderd, net als de kaartlaag. De website-URL, een **Doneer**-link
+(samenvoorknrm.nl, WCC 2026), de noodnummers en de copyrightregel staan onderaan
+de home; op kleine schermen kan de home scrollen.
+Bovenaan het menu staat **Nood op zee of strand** met belknoppen **112** en
+**Kustwacht 0900-0111**: de KNRM heeft geen eigen publiek noodnummer en wordt via
+de Kustwacht gealarmeerd ([knrm.nl/alarmeren](https://www.knrm.nl/alarmeren)).
+Onder de onderdelen staat **Doneer aan de KNRM →**.
 De hamburgerknop opent het menu in alle onderdelen. De **Home**-knop links opent
 de startpagina om van onderdeel te wisselen. Bewaarde plannen blijven behouden.
 
@@ -270,8 +273,13 @@ zelf. Wissels worden niet automatisch geregistreerd.
   (Hoek van Holland, Noordwijk, Wijk aan Zee, Petten en Den Helder) en noemt een
   KNRM-bootovertocht bij IJmuiden. De officiële [parcours-pagina](https://www.westcoastchallenge.nl/parcours)
   vermeldt twaalf KNRM-kuststations; de clinic-transcriptie zegt tien. Geen van
-  beide somt ze allemaal op. De kaart toont daarom alleen locaties die als start,
-  finish, vaste post of overtocht expliciet in de bronnen zijn genoemd.
+  beide somt ze allemaal op. De apps tonen daarom alleen de zes locaties die op
+  de dag een rol hebben (start, verzorgingspost, overtocht, start halve, finish),
+  met het officiële KNRM-logo (met toestemming) op elke kaart.
+  Voorbereiden toont Hoek van Holland, Noordwijk, Sea You en Petten als aparte
+  kaartjes in routevolgorde; IJmuiden en Den Helder krijgen het icoon op hun
+  bestaande knelpunt. Onderweg toont KNRM-posten binnen 10 km tussen de opgangen,
+  met fietsnavigatie. Bij de halve vervallen de posten vóór Sea You.
 - De officiële route en [tips](https://www.westcoastchallenge.nl/tips) noemen
   circa vijf kilometer zeer mul/zwaar zand bij Ter Heijde/Zandmotor en mul zand
   bij Camperduin/Hondsbossche Zeewering, ongeacht het getij. Vloed drukt deelnemers

@@ -11,6 +11,22 @@ const beachSources = ["beach-core", "embedded-walking-accesses", "embedded-coast
   return [id, content];
 });
 if (/<\/script\b/i.test(js) || /<\/style\b/i.test(css)) throw new Error("Shared source contains an HTML closing tag.");
+// Compact route table for the home time slider: every 500 m the route point and its nearest built-in place.
+const routeStops = (() => {
+  const index = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const sandbox = {}; sandbox.globalThis = sandbox;
+  require("node:vm").runInNewContext(routeCore, sandbox);
+  const planner = sandbox.RoutePlanner;
+  const data = id => JSON.parse(index.match(new RegExp(`<script id="${id}"[^>]*>([\\s\\S]*?)</script>`))?.[1] ?? "null");
+  const route = planner.prepare(data("embedded-route")), places = data("embedded-places");
+  if (!Array.isArray(places) || !places.length) throw new Error("Places missing in index.html.");
+  const step = 500, stops = [];
+  for (let meters = 0; meters < route.total + step; meters += step) {
+    const point = planner.pointAt(route, Math.min(meters, route.total));
+    stops.push([+point[0].toFixed(5), +point[1].toFixed(5), planner.nearestPlace(point, places).name]);
+  }
+  return JSON.stringify({ step, total: Math.round(route.total), stops }).replace(/</g, "\\u003c");
+})();
 const videos = [
   "20261025_090339-h264.mp4",
   "20261025_081635-h264.mp4",
@@ -51,6 +67,16 @@ const startupCopy = `<div class="startup-copy">
         <input id="wcc-home-speed" type="range" min="1" max="30" step="0.1" value="10" aria-label="Verwachte teamsnelheid">
         <output id="wcc-home-speed-value" for="wcc-home-speed"></output>
         <p id="wcc-home-finish" aria-live="polite"></p>
+      </section>
+      <section class="wcc-home-speed wcc-home-time" aria-label="Simuleer tijdstip op wedstrijddag">
+        <div class="wcc-time-track">
+          <span id="wcc-home-sunrise" class="wcc-sun" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0M2 18h20M12 3v5M9 6l3-3 3 3M4.2 10.2l1.4 1.4M19.8 10.2l-1.4 1.4"/></svg></span>
+          <span id="wcc-home-sunset" class="wcc-sun" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0M2 18h20M12 3v5M9 5l3 3 3-3M4.2 10.2l1.4 1.4M19.8 10.2l-1.4 1.4"/></svg></span>
+          <input id="wcc-home-time" type="range" min="270" max="1200" step="5" value="270" aria-label="Simuleer tijdstip op wedstrijddag (04:30 tot 20:00)" aria-describedby="wcc-home-time-place">
+        </div>
+        <span><output id="wcc-home-time-value" for="wcc-home-time"></output> <button id="wcc-home-time-now" type="button" hidden>Nu</button></span>
+        <p id="wcc-home-time-place" aria-live="polite"></p>
+        <script id="wcc-route-stops" type="application/json">${routeStops}</script>
       </section>
       <p id="wcc-message" role="status"></p>
     </div>

@@ -40,6 +40,15 @@ andere onderdelen. Als een supporter een waarneming toevoegt of verwijdert, word
 de teamsnelheid aangepast aan het gemiddelde tempo sinds de start volgens de
 laatste waarneming, zodat alle onderdelen dezelfde positie tonen.
 De finishtijd rekent zonder stops, bootwachttijd of omwegen.
+Vóór wedstrijddag staat op de home ook een schuifbalk **Simuleer HH:mm**
+(04:30 tot de uiterste finish van 20:00, stappen van 5 minuten). Standaard staat
+die op de huidige klok (**· nu**); **Nu** zet hem daarop terug. Boven de balk
+staan zonsopgang- en zonsondergangicoontjes op hun berekende tijd, en ernaast de
+geschatte route-km en dichtstbijzijnde plaats bij dat tijdstip en de
+teamsnelheid. Alle onderdelen rekenen met dit tijdstip. Een gekozen tijd gaat mee
+bij het wisselen van onderdeel, maar wordt niet bewaard: herladen of opnieuw
+openen begint altijd op de huidige tijd. Vanaf wedstrijddag verdwijnt de
+balk en telt de echte klok (en GPS gaat in Onderweg altijd voor).
 De copyrightregel staat alleen op de home.
 Plaats en status staan naast elkaar; lange plaatsnamen worden visueel ingekort
 en blijven volledig beschikbaar in de puntdetails. De opgangkop toont alleen
@@ -164,8 +173,10 @@ na de toestemmingsvraag bij het openen van **Waar ben ik?** of na een tik op
    aantal en een indicatie van de spreiding. Het voorstel respecteert de minimale
    beurt en resterende finishafstand van 4 km en sluit bekende fietsverboden uit.
    **Alle opgangen** klapt de volledige afstandsgesorteerde lijst en kaartpunten open.
-   Het kleine fietsicoon naast een opgang opent Google Maps in fietsmodus, zonder
-   de simulatiepositie als vertrekpunt te gebruiken. Controleer de route door de
+   Het kleine fietsicoon naast een opgang opent Google Maps in fietsmodus. Vóór
+   wedstrijddag vertrekt de route vanaf onze geschatte positie op het parcours;
+   vanaf 12 december 2026 laat de app het vertrekpunt weg, zodat Google Maps de
+   live GPS van de telefoon gebruikt. Controleer de route door de
    duinen zelf: de kaartapp garandeert niet dat het strand wordt vermeden.
    Bij een bekend fietsverbod is het icoon uitgeschakeld.
    De kaart toont deze opgangen en het komende routevak; tik op een opgang om in
@@ -201,7 +212,8 @@ na de toestemmingsvraag bij het openen van **Waar ben ik?** of na een tik op
    routekilometer, afgesproken loopafstand en afzonderlijke kaartlinks voor het
    strandpunt en de terugkeeropgang. Een gewijzigde afspraak moet opnieuw gedeeld worden.
 5. **Fietsnavigatie (Google Maps)** opent de Google Maps-app als die beschikbaar is,
-   anders de webversie in een apart tabblad. Google Maps vraagt zelf om je vertrekpunt;
+   anders de webversie in een apart tabblad. Vertrekpunt: vóór wedstrijddag onze
+   geschatte positie, op wedstrijddag de live GPS van de telefoon;
    controleer of de route het slechte strand vermijdt.
 6. Na kiezen van een doel blijft dat doel lokaal bewaard. De afgesproken loopafstand
    is vast; er wordt geen live loperpositie bijgehouden.
@@ -368,8 +380,16 @@ De kaart gebruikt **F** (blauw) voor volgens OSM toegestane fietstoegang,
 **L** voor `bicycle=no`, een op-/afgangsymbool met twee pijlen voor een onbekende
 fietsregel en **O** (groen)
 voor door jou bevestigde toegangen. Een F is geen actuele terreincontrole.
-Klik op een speld voor naam, afstand en de grote knop **Open in Google Maps**.
-Die opent uitsluitend de kaartlocatie, geen onbevestigde fietsroute.
+Klik op een speld voor een compact overzicht: **Knelpunt** (nummer en naam),
+**Lengte** (km en duur bij de teamsnelheid), **Wij** (gedaan en nog te gaan in dit
+knelpunt) en **Opgang** (ligging t.o.v. het knelpunt, routekilometer en afstand tot
+onze positie). Daaronder één adviesregel (strand af, resterend mul zand of weer het
+strand op) en
+de grote knop **Route met fiets**, die
+Google Maps in fietsmodus opent. Bij `bicycle=no` wordt dat **Route te voet**.
+Het vertrekpunt is vóór wedstrijddag onze geschatte positie, op wedstrijddag de
+live GPS van de telefoon (ook bij **Navigeer naar dit punt** voor A/B).
+Controleer de opgang ter plekke; de route is geen toegangscontrole.
 De korte toegangsstatus en OSM-bron blijven beschikbaar. A/B blijven aparte
 markeringen voor de geplande afgang en terugkeer.
 De kaart en lijst tonen tevens de dichtstbijzijnde bekende kandidaat voor en na

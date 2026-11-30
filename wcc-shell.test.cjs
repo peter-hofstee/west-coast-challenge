@@ -24,6 +24,8 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
   };
   const title = node(), toggle = node();
   const homeSpeed = node("INPUT"), homeSpeedValue = node("OUTPUT"), homeFinish = node("P");
+  const homeTimeSection = node("SECTION"), homeTime = { ...node("INPUT"), closest: () => homeTimeSection }, homeTimeValue = node("OUTPUT"), homeTimeNow = node("BUTTON");
+  const session = new Map();
   const choices = [
     { id: "wisselplanner", role: "deelnemer" },
     { id: "strandadvies", role: "deelnemer" },
@@ -31,7 +33,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     { id: "supporter-location", role: "supporter" }
   ].map(({ id, role }) => ({ ...node(), dataset: { wccChoice: id, wccOnly: role } }));
   const roles = ["deelnemer", "supporter"].map(role => ({ ...node(), dataset: { wccRole: role } }));
-  const elements = { "startup-screen": screen, "menu": menu, "toggle": toggle, "startup-countdown": countdown, "wcc-home-speed": homeSpeed, "wcc-home-speed-value": homeSpeedValue, "wcc-home-finish": homeFinish, "wcc-about": node("DIALOG"), "wcc-about-open": node("BUTTON") };
+  const elements = { "startup-screen": screen, "menu": menu, "toggle": toggle, "startup-countdown": countdown, "wcc-home-speed": homeSpeed, "wcc-home-speed-value": homeSpeedValue, "wcc-home-finish": homeFinish, "wcc-home-time": homeTime, "wcc-home-time-value": homeTimeValue, "wcc-home-time-now": homeTimeNow, "wcc-about": node("DIALOG"), "wcc-about-open": node("BUTTON") };
   menu.querySelector = () => node();
   const context = {
     URL, Event, HTMLDialogElement: class {}, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
@@ -42,6 +44,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     location: { href, assign(url) { this.assigned = url; } },
     history: { state: null, replaceState(state, unused, url) { context.location.href = url; } },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+    sessionStorage: { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, value), removeItem: key => session.delete(key) },
     setTimeout(fn, delay) { const timer = { fn, delay, active: true }; timers.push(timer); return timer; },
     clearTimeout(timer) { if (timer) timer.active = false; },
     setInterval(fn, delay) { const timer = { fn, delay, active: true }; intervals.push(timer); return timer; },
@@ -69,7 +72,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     }
   };
   runInNewContext(source, context);
-  return { shell: context.WccShell, context, storage, timers, intervals, main, screen, countdown, choices, roles, notices, node, control, mapControls, video, videoEvents, created, dispatched, windowEvents, documentEvents, toggle, homeSpeed, homeSpeedValue, homeFinish, about: elements["wcc-about"], setNow(value) { now = value; } };
+  return { shell: context.WccShell, context, storage, timers, intervals, main, screen, countdown, choices, roles, notices, node, control, mapControls, video, videoEvents, created, dispatched, windowEvents, documentEvents, toggle, homeSpeed, homeSpeedValue, homeFinish, homeTime, homeTimeSection, homeTimeValue, homeTimeNow, session, about: elements["wcc-about"], setNow(value) { now = value; } };
 }
 
 test("home videos continue in order and repeat the complete playlist", () => {
@@ -145,6 +148,17 @@ test("supporter home offers Waar zijn ze? and Waar ben ik?", () => {
   assert.equal(h.choices[1].hidden, false);
   assert.equal(h.choices[2].hidden, true);
   assert.equal(h.choices[3].hidden, true);
+});
+
+test("participant routes start at the estimated position before race day and at live GPS from race day", () => {
+  const before = harness({}, undefined, Date.parse("2026-12-11T23:59:00+01:00"));
+  const url = new URL(before.shell.routeUrl([52.1, 4.2], "bicycling", [52.05, 4.25]));
+  assert.equal(url.searchParams.get("origin"), "52.050000,4.250000");
+  assert.equal(url.searchParams.get("destination"), "52.100000,4.200000");
+  assert.equal(url.searchParams.get("travelmode"), "bicycling");
+  const raceDay = harness({}, undefined, Date.parse("2026-12-12T08:00:00+01:00"));
+  assert.equal(new URL(raceDay.shell.routeUrl([52.1, 4.2], "walking", [52.05, 4.25])).searchParams.has("origin"), false);
+  assert.throws(() => before.shell.routeUrl([52.1, 4.2], "flying"), /navigatiemodus/);
 });
 
 test("clicking the backdrop closes a modal dialog, clicks inside or drags out do not", () => {
@@ -242,6 +256,24 @@ test("supporter preference is transferred to another local page and restored on 
   const reloaded = harness(Object.fromEntries(incoming.storage), incoming.context.location.href);
   reloaded.shell.init("wisselplanner", "menu", "toggle");
   assert.equal(reloaded.roles[1].attributes["aria-pressed"], "true");
+});
+
+test("simulated time slider replaces today's clock before race day and travels between apps", () => {
+  const h = harness({}, "file:///C:/wcc/strandknelpunten.html?wcc-time=09:15", new Date("2026-06-01T10:00:00Z").getTime());
+  h.shell.init("strandadvies", "menu", "toggle");
+  assert.equal(h.homeTime.value, "555");
+  assert.equal(h.homeTimeNow.hidden, false);
+  assert.equal(new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" }).format(h.shell.now()), "09:15");
+  assert.ok(!h.context.location.href.includes("wcc-time"));
+  h.choices[0].onclick();
+  assert.equal(new URL(h.context.location.assigned).searchParams.get("wcc-time"), "09:15");
+  h.homeTime.value = "1200"; h.homeTime.handlers.change();
+  assert.equal(h.dispatched.at(-1).type, "wcc-time-change");
+  assert.equal(h.homeTimeValue.textContent, "Simuleer 20:00");
+  h.homeTimeNow.onclick();
+  assert.equal(h.homeTimeNow.hidden, true);
+  assert.ok(Math.abs(h.shell.now().getTime() - Date.now()) < 1000);
+  assert.equal(h.session.size, 0);
 });
 
 test("choosing an app transfers the map layer across local HTML files", () => {

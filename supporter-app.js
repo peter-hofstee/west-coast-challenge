@@ -87,7 +87,7 @@
     return core.eventStart($("date").value, $("time").value);
   }
   function currentEventTime() {
-    return core.initialPositionTime(startTime(), new Date());
+    return core.initialPositionTime(startTime(), WccShell.now());
   }
   function saveSettings() {
     try { localStorage.setItem(storageKey, JSON.stringify({ settings: Object.fromEntries(["date", "time", "speed"].map(id => [id, $(id).value])) })); }
@@ -163,7 +163,7 @@
     return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
   }
   function defaultObservationTime() {
-    return eventInputValue(new Date()).split("T")[1];
+    return eventInputValue(WccShell.now()).split("T")[1];
   }
   function routePlace(place) {
     const meters = place.projection.meters;
@@ -738,6 +738,11 @@
     document.addEventListener("wcc-app-open", () => {
       trackerMap.invalidateSize(); renderTracking();
       if (currentView === "me") { map.invalidateSize(); useTime(false); }
+      else focusTrackerPosition();
+    });
+    document.addEventListener("wcc-time-change", () => {
+      render(); renderTracking();
+      if (currentView === "me") useTime(false);
       else focusTrackerPosition();
     });
   }

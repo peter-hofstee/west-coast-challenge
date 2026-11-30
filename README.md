@@ -60,7 +60,29 @@ De supporter-startpagina biedt **Waar zijn ze?** en **Waar ben ik?**.
 **Waar zijn ze?** laat een passage vastleggen door een plaats langs de route te
 zoeken of de GPS-speld naast het zoekveld te gebruiken. De kaart zoomt bij openen
 in op de verwachte positie vanaf de starttijd, standaard met 10 km/u. Tijdvelden
-gebruiken overal de 24-uursnotatie (`16:03`).
+gebruiken overal de 24-uursnotatie (`16:03`). De kop noemt de dichtstbijzijnde
+plaats bij de verwachte teampositie; de kleinere regel eronder vermeldt de
+starttijd en het ingestelde gemiddelde tempo. De kaart is hoger weergegeven.
+Met **Geef waarneming door** opent een dialoog om plaats en passage-tijd in te
+voeren. **Reset waarnemingen** verschijnt zodra er waarnemingen zijn opgeslagen.
+De wisselknoppen tussen deze twee supporterweergaven staan direct onder de titelbalk.
+**Waar ben ik?** opent met een grotere kaart en standaard alleen parkeerplaatsen.
+Met **Kies tijd, plaats en faciliteiten** kies je eerst uit verwachte loperposities
+voor verschillende tijdstippen. **Andere tijd…** toont een minutenveld (0–180);
+alleen **Anders… kies zelf een plaats** toont de plaatszoeker langs de route.
+Daarna kun je meerdere soorten faciliteiten aanzetten. Het routedeel wordt
+automatisch bepaald; de dialoog bevat geen routedeel- of openingstijdenfilter.
+Met **Klopt dit niet? Geef waarneming door** open je vanuit deze dialoog dezelfde
+passage-invoer als bij **Waar zijn ze?**. Na opslaan keer je terug naar de kaart
+met de bijgewerkte lopersschatting en faciliteiten.
+De lijst en kaart tonen alleen faciliteiten vanaf de gekozen verwachte loperspositie.
+Bij een handmatig gekozen plaats worden plekken achter de huidige geschatte
+loperspositie uitgesloten. Dit filter wordt met de schatting bijgewerkt.
+De OSM-bronvermelding staat compact bij de kaart, niet in een aparte tekstbalk.
+Na het ophalen van je GPS toont de kaart ook de verwachte
+loperspositie, met de hemelsbrede afstand tussen jou en het team. De kop noemt
+de dichtstbijzijnde plaats voor jouw GPS-locatie; de kleinere regel eronder noemt
+de verwachte plaats van de lopers met `~`, het tijdstip en de schattingsbasis.
 Op beide kaarten staat de vermoedelijke loperspositie met een vraagteken; vóór
 de wedstrijddag gebruikt de voorspelling de huidige lokale kloktijd op de
 wedstrijddag. Vóór de start staat de markering op de startpositie. Het is een

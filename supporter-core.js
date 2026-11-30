@@ -61,8 +61,9 @@ globalThis.SupporterCore = (() => {
       basis: useLastSegment ? "het laatste traject" : "het gemiddelde sinds de start"
     };
   }
-  function select(items, segment, kinds, onlyKnownHours) {
-    return items.filter(item => item.projection.meters >= segment.from && item.projection.meters < segment.to &&
+  function select(items, segment, kinds, onlyKnownHours, minimumMeters = 0) {
+    if (!Number.isFinite(minimumMeters) || minimumMeters < 0) throw new Error("Ongeldige loperspositie.");
+    return items.filter(item => item.projection.meters >= Math.max(segment.from, minimumMeters) && item.projection.meters < segment.to &&
       kinds.has(item.k) && (!onlyKnownHours || item.k === "A" || Boolean(item.oh)));
   }
   function title(item) {

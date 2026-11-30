@@ -54,6 +54,17 @@ assert.equal(sup.select(items, parts[0], all, false).length, 2);
 assert.equal(sup.select(items, parts[0], new Set(["A"]), true).length, 1, "strandopgangen blijven zichtbaar met openingstijdenfilter");
 assert.equal(sup.select(items, parts[1], new Set(["P"]), false).length, 0);
 assert.equal(sup.select(items, parts[1], all, true).length, 1, "alleen met openingstijden");
+const upcomingItems = [46700, 48300, 48800, 50000].map(meters => ({
+  k: "P", projection: { meters }
+}));
+assert.deepEqual(sup.select(upcomingItems, { from: 45000, to: 50000 }, new Set(["P"]), false, 48300)
+  .map(item => item.projection.meters), [48300, 48800],
+  "alleen plekken op of na de gekozen loperspositie, binnen het routedeel");
+assert.deepEqual(sup.select(upcomingItems, { from: 45000, to: 50000 }, new Set(["P"]), false, 49000), [],
+  "voorbijgelopen plekken verdwijnen wanneer de lopers verder zijn");
+assert.deepEqual(sup.select(upcomingItems, { from: 45000, to: 50000 }, new Set(["P"]), false, 51000), [],
+  "een handmatig gekozen routedeel achter de lopers toont geen voorbijgelopen plekken");
+assert.throws(() => sup.select(upcomingItems, parts[0], new Set(["P"]), false, NaN), /loperspositie/);
 
 assert.equal(sup.title(items[0]), "Parkeerplaats");
 assert.equal(sup.feeNote(items[0]), "Gratis, 40 plekken");

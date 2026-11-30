@@ -7,13 +7,14 @@ const source = readFileSync(join(__dirname, "wcc-shell.js"), "utf8");
 
 function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now = Date.now()) {
   const storage = new Map(Object.entries(values)), timers = [], notices = [];
-  const intervals = [];
+  const intervals = [], created = [], dispatched = [], windowEvents = {}, mapControls = [];
   const node = (tagName = "DIV") => ({
     tagName, inert: false, open: false, hidden: false, dataset: {}, textContent: "",
-    attributes: {}, classList: { values: {}, toggle(key, value) { this.values[key] = value; }, add() {} }, setAttribute(key, value) { this.attributes[key] = value; }, append() {}, prepend() {}, after() {}, focus() {},
-    addEventListener() {}, showModal() { this.open = true; }, close() { this.open = false; }
+    attributes: {}, handlers: {}, classList: { values: {}, toggle(key, value) { this.values[key] = value; }, add() {} }, setAttribute(key, value) { this.attributes[key] = value; }, append() {}, prepend() {}, after() {}, focus() {},
+    addEventListener(type, handler) { this.handlers[type] = handler; }, showModal() { this.open = true; }, close() { this.open = false; }
   });
   const header = node("HEADER"), main = node("MAIN"), menu = node("DIALOG"), screen = node(), countdown = node();
+  const control = () => ({ addTo(map) { this.container = this.onAdd(map); mapControls.push(this); return this; } });
   const videoEvents = {};
   const video = {
     ...node("VIDEO"), plays: 0,
@@ -22,6 +23,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     play() { this.plays++; return Promise.resolve(); }
   };
   const title = node(), toggle = node();
+  const installInvitation = node(), installButton = node();
   const choices = [
     { id: "wisselplanner", role: "deelnemer" },
     { id: "strandadvies", role: "deelnemer" },
@@ -32,7 +34,11 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
   const elements = { "startup-screen": screen, "menu": menu, "toggle": toggle, "startup-countdown": countdown };
   menu.querySelector = () => node();
   const context = {
-    URL, Event, Date: class extends Date { static now() { return now; } },
+    URL, Event, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
+    navigator: { userAgent: "Test browser", platform: "", maxTouchPoints: 0 },
+    matchMedia: () => ({ matches: false }),
+    addEventListener(type, handler) { windowEvents[type] = handler; },
+    Date: class extends Date { static now() { return now; } },
     location: { href, assign(url) { this.assigned = url; } },
     history: { state: null, replaceState(state, unused, url) { context.location.href = url; } },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
@@ -41,9 +47,11 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     setInterval(fn, delay) { const timer = { fn, delay, active: true }; intervals.push(timer); return timer; },
     clearInterval(timer) { if (timer) timer.active = false; },
     document: {
-      dispatchEvent() {},
+      dispatchEvent(event) { dispatched.push(event); },
       body: { children: [header, main, menu, screen], classList: { toggle() {} } },
-      documentElement: { dataset: {} }, createElement: () => node(), createElementNS: () => node(),
+      documentElement: { dataset: {} },
+      createElement(tag) { const element = node(tag.toUpperCase()); created.push(element); return element; },
+      createElementNS: () => node(),
       getElementById: id => elements[id],
       querySelector(selector) {
         if (selector === ".startup-video") return video;
@@ -55,12 +63,15 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
         if (selector === "[data-wcc-only]") return choices;
         if (selector === "[data-wcc-role]") return roles;
         if (selector === "dialog[open]") return menu.open ? [menu] : [];
+        if (selector === "[data-wcc-install]") return [installButton];
+        if (selector === ".wcc-install-invitation, .wcc-install-menu") return [installInvitation, ...created.filter(item => item.className === "wcc-install-menu")];
+        if (selector === ".wcc-install-help") return created.filter(item => item.className === "wcc-install-help");
         return [{ ...node(), set textContent(message) { notices.push(message); } }];
       }
     }
   };
   runInNewContext(source, context);
-  return { shell: context.WccShell, context, storage, timers, intervals, main, screen, countdown, choices, roles, notices, node, video, videoEvents, setNow(value) { now = value; } };
+  return { shell: context.WccShell, context, storage, timers, intervals, main, screen, countdown, choices, roles, notices, node, control, mapControls, video, videoEvents, created, dispatched, windowEvents, toggle, installInvitation, installButton, setNow(value) { now = value; } };
 }
 
 test("home videos continue in order and repeat the complete playlist", () => {
@@ -174,7 +185,7 @@ test("supporter preference is transferred to another local page and restored on 
 });
 
 test("choosing an app transfers the map layer across local HTML files", () => {
-  const h = harness({ "wcc-map-layer-v2": "luchtfoto" });
+  const h = harness({ "wcc-map-layer-v3": "luchtfoto" });
   h.shell.init("strandadvies", "menu", "toggle");
   h.choices[0].onclick();
   const url = new URL(h.context.location.assigned);
@@ -186,7 +197,7 @@ test("choosing an app transfers the map layer across local HTML files", () => {
 test("an incoming app choice avoids a startup loop and persists the transferred imagery preference", () => {
   const h = harness({}, "file:///C:/wcc/index.html?wcc-open=1&wcc-layer=luchtfoto&scoutTheme=dark");
   h.shell.init("wisselplanner", "menu", "toggle");
-  assert.equal(h.storage.get("wcc-map-layer-v2"), "luchtfoto");
+  assert.equal(h.storage.get("wcc-map-layer-v3"), "luchtfoto");
   assert.equal(h.storage.get("wcc-role-v1"), "deelnemer");
   assert.equal(h.main.inert, false);
   assert.equal(h.timers.length, 0);
@@ -195,23 +206,24 @@ test("an incoming app choice avoids a startup loop and persists the transferred 
 });
 
 test("map layers restore imagery, save changes and use padded WMTS zoom identifiers", () => {
-  const h = harness({ "wcc-map-layer-v2": "luchtfoto" }), layers = [], events = {};
+  const h = harness({ "wcc-map-layer-v3": "luchtfoto" }), layers = [], events = {};
   let active, collapsed = false;
   h.context.L = {
     tileLayer(url, options) {
       const layer = { url, options, on() {}, addTo() { active = this; } };
       layers.push(layer); return layer;
     },
-    control: { layers: () => ({
+    DomEvent: { disableClickPropagation() {}, disableScrollPropagation() {} },
+    control: Object.assign(h.control, { layers: () => ({
       addTo() { return this; }, getContainer: () => ({ querySelector: () => h.node() }),
       collapse() { collapsed = true; }
-    }) }
+    }) })
   };
   h.shell.addMapLayers({ on: (event, fn) => { events[event] = fn; } });
   assert.equal(active, layers[1]);
   assert.equal(layers[1].options.matrix({ z: 9 }), "09");
   events.baselayerchange({ layer: layers[0] });
-  assert.equal(h.storage.get("wcc-map-layer-v2"), "kaart");
+  assert.equal(h.storage.get("wcc-map-layer-v3"), "kaart");
   assert.equal(collapsed, true);
 });
 
@@ -223,10 +235,11 @@ test("map layers default to imagery when no layer preference is saved", () => {
       const layer = { url, options, on() {}, addTo() { active = this; } };
       layers.push(layer); return layer;
     },
-    control: { layers: () => ({
+    DomEvent: { disableClickPropagation() {}, disableScrollPropagation() {} },
+    control: Object.assign(h.control, { layers: () => ({
       addTo() { return this; }, getContainer: () => ({ querySelector: () => h.node() }),
       collapse() {}
-    }) }
+    }) })
   };
   h.shell.addMapLayers({ on() {} });
   assert.equal(active, layers[1]);
@@ -237,4 +250,157 @@ test("invalid stored choices are reported and require a fresh choice", () => {
   h.shell.init("strandadvies", "menu", "toggle");
   assert.ok(h.notices.some(message => message.includes("Voorkeur niet geladen")));
   assert.equal(h.timers.length, 0);
+});
+
+test("opening another app defaults to imagery rather than transferring an old automatic street choice", () => {
+  const h = harness({ "wcc-map-layer-v2": "kaart" });
+  h.shell.init("strandadvies", "menu", "toggle");
+  assert.equal(h.toggle.hidden, false);
+  h.choices[0].onclick();
+  assert.equal(new URL(h.context.location.assigned).searchParams.get("wcc-layer"), "luchtfoto");
+});
+
+test("changing imagery synchronizes both supporter maps", () => {
+  const h = harness(), maps = [];
+  h.context.L = {
+    tileLayer() {
+      return { on() {}, addTo(map) { map.layers.add(this); return this; } };
+    },
+    DomEvent: { disableClickPropagation() {}, disableScrollPropagation() {} },
+    control: Object.assign(h.control, { layers: () => ({
+      addTo() { return this; }, getContainer: () => ({ querySelector: () => h.node() }), collapse() {}
+    }) })
+  };
+  for (let i = 0; i < 2; i++) {
+    const map = { layers: new Set(), events: {}, on(type, handler) { this.events[type] = handler; },
+      hasLayer(layer) { return this.layers.has(layer); }, removeLayer(layer) { this.layers.delete(layer); } };
+    h.shell.addMapLayers(map);
+    maps.push(map);
+  }
+  const firstImagery = [...maps[0].layers][0], secondImagery = [...maps[1].layers][0];
+  maps[0].events.baselayerchange({ layer: {} });
+  assert.equal(maps[1].hasLayer(secondImagery), false);
+  assert.equal(maps[1].layers.size, 1);
+  maps[0].events.baselayerchange({ layer: firstImagery });
+  assert.equal(maps[1].hasLayer(secondImagery), true);
+  assert.equal(maps[1].layers.size, 1);
+});
+
+test("each map can expand and restore with its button or Escape without leaving another map expanded", () => {
+  const h = harness();
+  h.context.L = {
+    tileLayer: () => ({ on() {}, addTo() {} }),
+    DomEvent: { disableClickPropagation() {}, disableScrollPropagation() {} },
+    control: Object.assign(h.control, { layers: () => ({
+      addTo() { return this; }, getContainer: () => ({ querySelector: () => h.node() }), collapse() {}
+    }) })
+  };
+  const maps = [0, 1].map(() => {
+    const container = h.node();
+    const map = { resizes: 0, on() {}, getContainer: () => container, invalidateSize() { this.resizes++; } };
+    h.shell.addMapLayers(map);
+    return map;
+  });
+  const buttons = h.created.filter(node => node.tagName === "BUTTON" && node.title === "Vergroot kaart");
+  assert.equal(buttons.length, 2);
+  buttons[0].onclick();
+  assert.equal(maps[0].getContainer().classList.values["wcc-map-expanded"], true);
+  assert.equal(buttons[0].attributes["aria-pressed"], "true");
+  buttons[1].onclick();
+  assert.equal(maps[0].getContainer().classList.values["wcc-map-expanded"], false);
+  assert.equal(buttons[0].title, "Vergroot kaart");
+  assert.equal(maps[1].getContainer().classList.values["wcc-map-expanded"], true);
+  let prevented = false;
+  h.windowEvents.keydown({ key: "Escape", preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(maps[1].getContainer().classList.values["wcc-map-expanded"], false);
+  assert.equal(buttons[1].attributes["aria-pressed"], "false");
+  assert.deepEqual(maps.map(map => map.resizes), [2, 2]);
+  buttons[0].onclick();
+  buttons[0].onclick();
+  assert.equal(maps[0].getContainer().classList.values["wcc-map-expanded"], false);
+});
+
+test("speed slider saves and transfers speed and previews the earlier finish", () => {
+  const h = harness();
+  h.shell.init("strandadvies", "menu", "toggle");
+  const start = new Date("2026-12-12T03:30:00Z");
+  h.shell.updateTeamPlan(100000, start, 10);
+  const slider = h.created.find(node => node.id === "wcc-team-speed");
+  const finish = h.created.find(node => node.id === "wcc-team-finish");
+  assert.equal(finish.textContent, "Finish ~14:30");
+  slider.value = "20";
+  slider.handlers.input();
+  assert.equal(h.storage.get("wcc-team-speed-v1"), "20");
+  assert.equal(h.dispatched.at(-1).detail.speed, 20);
+  h.shell.updateTeamPlan(100000, start, 20);
+  assert.equal(finish.textContent, "Finish ~09:30");
+  h.choices[0].onclick();
+  assert.equal(new URL(h.context.location.assigned).searchParams.get("wcc-speed"), "20");
+  const incoming = harness({}, h.context.location.assigned);
+  incoming.shell.init("wisselplanner", "menu", "toggle");
+  assert.equal(incoming.shell.teamSpeed(10), 20);
+  assert.equal(new URL(incoming.context.location.href).searchParams.has("wcc-speed"), false);
+});
+
+test("installation uses a native prompt on a button gesture and offers iOS instructions otherwise", async () => {
+  const h = harness();
+  h.context.navigator.userAgent = "iPhone";
+  h.shell.init("strandadvies", "menu", "toggle");
+  await h.installButton.handlers.click();
+  const help = h.created.find(node => node.className === "wcc-install-help");
+  assert.match(help.textContent, /Safari.*Deel.*Zet op beginscherm/);
+  let prevented = false, prompted = false;
+  h.windowEvents.beforeinstallprompt({
+    preventDefault() { prevented = true; },
+    async prompt() { prompted = true; },
+    userChoice: Promise.resolve({ outcome: "accepted" })
+  });
+  assert.equal(prevented, true);
+  assert.equal(prompted, false);
+  const menuButton = h.created.find(node => node.textContent === "Zet WCC op je startscherm");
+  await menuButton.handlers.click();
+  assert.equal(prompted, true);
+  assert.match(help.textContent, /wordt.*toegevoegd/);
+  h.windowEvents.appinstalled();
+  assert.equal(h.installInvitation.hidden, true);
+});
+
+test("installed apps do not show another installation invitation", () => {
+  const h = harness();
+  h.context.matchMedia = () => ({ matches: true });
+  h.shell.init("strandadvies", "menu", "toggle");
+  assert.equal(h.installInvitation.hidden, true);
+  assert.equal(h.created.find(node => node.className === "wcc-install-menu").hidden, true);
+});
+
+test("route framing anchors the runner bottom-left and keeps the route and GPS ahead visible", () => {
+  const h = harness();
+  const point = (x, y) => ({ x, y,
+    add(other) { return point(this.x + other.x, this.y + other.y); },
+    subtract(other) { return point(this.x - other.x, this.y - other.y); }
+  });
+  h.context.L = { point };
+  h.context.RoutePlanner = { pointAt: (_, meters) => [meters / 100000, 0] };
+  const route = { total: 10000, points: [[0, 0], [.04, 0], [.1, 0]], cumulative: [0, 4000, 10000] };
+  let view, calls = 0;
+  const map = {
+    getSize: () => point(400, 500),
+    project: (coords, zoom) => point(coords[1] * 256 * 2 ** zoom / 360, -coords[0] * 256 * 2 ** zoom / 360),
+    unproject: (pixel, zoom) => [-pixel.y * 360 / (256 * 2 ** zoom), pixel.x * 360 / (256 * 2 ** zoom)],
+    setView(center, zoom) { view = { center, zoom }; calls++; }
+  };
+  h.shell.focusRoutePosition(map, route, 0, [[0, 1]]);
+  const offset = coords => map.project(coords, view.zoom).subtract(map.project(view.center, view.zoom)).add(point(200, 250));
+  const runner = offset([0, 0]);
+  assert.ok(Math.abs(runner.x - 120) < 1e-6 && Math.abs(runner.y - 400) < 1e-6);
+  for (const coords of [[.08, 0], [0, 1]]) {
+    const projected = offset(coords);
+    assert.ok(projected.x > 24 && projected.x < 376 && projected.y > 24 && projected.y < 476);
+  }
+  assert.equal(calls, 1, "the map is only moved once, after the fitting zoom is computed");
+  map.getSize = () => point(0, 0);
+  h.shell.focusRoutePosition(map, route, 4000);
+  assert.deepEqual(view.center, [.04, 0], "a hidden map still needs an initial center for markers and tooltips");
+  assert.equal(view.zoom, 14);
 });

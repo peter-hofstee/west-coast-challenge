@@ -1,5 +1,8 @@
 "use strict";
 const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const fs = require("node:fs"), path = require("node:path");
+const { runInNewContext } = require("node:vm");
 require("./supporter-core.js");
 const sup = globalThis.SupporterCore;
 
@@ -73,6 +76,18 @@ assert.match(sup.hoursNote(items[1]), /vermoedelijk gesloten/);
 assert.match(sup.hoursNote({ k: "H", a: "cafe" }), /controleer zelf/);
 assert.match(sup.navigationUrl(items[0]), /destination=3,50&travelmode=driving/);
 assert.throws(() => sup.prepare(route, project, {}), /ontbreekt/);
+const parking = { k: "P", a: "parking", p: [3, 50] };
+for (const restriction of [
+  { a: "bicycle_parking" }, { access: "private" }, { motorcar: "no" },
+  { motorVehicle: "no" }, { vehicle: "no" }, { access: "delivery" }, { access: "agricultural" },
+  { parking: "bicycle" }, { capacityCars: 0 }
+]) {
+  assert.equal(sup.prepare(route, project, { items: [{ ...parking, ...restriction }] }).length, 0,
+    "parkeerplekken zonder toegestane autotoegang worden niet aangeboden");
+}
+assert.equal(sup.prepare(route, project, { items: [{ ...parking, access: "no", motorcar: "yes" }] }).length, 1,
+  "expliciete autotoegang gaat voor een algemene toegangsbeperking");
+assert.equal(new URL(sup.navigationUrl(parking)).searchParams.get("travelmode"), "driving");
 
 const searched = sup.searchPlaces({ total: 25000 }, [
   { name: "Scheveningen", point: [52, 4] },
@@ -101,4 +116,54 @@ assert.throws(() => sup.trackMetrics([
 assert.throws(() => sup.trackMetrics([
   { id: "same", name: "A", meters: 10000, observedAt: "2026-12-12T04:30:00+01:00" }
 ], start, 100000), /na de start/);
-console.log("supporter tests passed");
+async function parkingRefresh(responseData) {
+  const previous = { fetched: "2026-11-29", items: data.items };
+  const writes = [], warnings = [], requests = [];
+  const source = fs.readFileSync(path.join(__dirname, "fetch-supporter-data.cjs"), "utf8");
+  const context = {
+    __dirname, SupporterCore: sup, AbortSignal,
+    require(name) {
+      if (name === "node:path") return path;
+      if (name === "node:fs") return {
+        readFileSync(file) {
+          return file.endsWith("supporter-data.json") ? JSON.stringify(previous) :
+            '<script id="embedded-route">' + JSON.stringify({ points: [[52, 4], [52.01, 4.01]] }) + '</script>';
+        },
+        writeFileSync(file, value) { writes.push(JSON.parse(value)); }
+      };
+      if (name === "./supporter-core.js") return {};
+      throw new Error("Onverwachte testdependency: " + name);
+    },
+    process: { argv: ["node", "fetch-supporter-data.cjs", "--parking-only"], exit(code) { throw new Error("exit " + code); } },
+    console: { log() {}, warn(message) { warnings.push(message); }, error() {} },
+    setTimeout(fn) { fn(); },
+    async fetch(url, options) { requests.push({ url, query: decodeURIComponent(options.body) }); return { ok: true, async json() { return responseData; } }; }
+  };
+  return { previous, writes, warnings, requests, completed: runInNewContext(source, context) };
+}
+
+test("parking-only refresh replaces car parks, preserves other facilities and retains motor-access metadata", async () => {
+  const run = await parkingRefresh({ elements: [
+    { type: "node", id: 1, lat: 52, lon: 4, tags: { amenity: "parking", motor_vehicle: "no" } },
+    { type: "way", id: 2, center: { lat: 52.01, lon: 4.01 },
+      tags: { amenity: "parking", name: "Autoparkeren", access: "no", motorcar: "yes", "capacity:motorcar": "5" } }
+  ] });
+  await run.completed;
+  const result = run.writes[0], carParks = result.items.filter(item => item.k === "P");
+  assert.deepEqual(result.items.filter(item => item.k !== "P"), run.previous.items.filter(item => item.k !== "P"));
+  assert.equal(result.fetched, run.previous.fetched);
+  assert.equal(carParks.length, 1);
+  assert.equal(carParks[0].n, "Autoparkeren");
+  assert.equal(carParks[0].motorcar, "yes");
+  assert.equal(carParks[0].capacityCars, 5);
+  assert.ok(run.requests[0].query.includes('["amenity"="parking"]'));
+});
+
+test("Overpass timeout remarks never replace existing facilities with partial or empty data", async () => {
+  const run = await parkingRefresh({ elements: [], remark: "runtime error: Query timed out" });
+  await assert.rejects(run.completed, /exit 1/);
+  assert.equal(run.writes.length, 0);
+  assert.equal(run.requests.length, 4);
+  assert.equal(run.warnings.length, 4);
+});
+console.log("supporter core checks passed");

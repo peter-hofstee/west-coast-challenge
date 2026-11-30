@@ -1,6 +1,8 @@
 {
-  "name": "West Coast Challenge wisselplanner",
-  "short_name": "WCC wissel",
+  "id": "./",
+  "name": "West Coast Challenge",
+  "short_name": "WCC",
+  "scope": "./",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#1f1b16",

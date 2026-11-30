@@ -21,13 +21,15 @@ Een onderdeel openen verandert je rolkeuze niet. Bij wisselen tussen lokale
 HTML-bestanden wordt de rol via `wcc-role` overgedragen, bewaard en vervolgens
 uit de URL verwijderd, net als de kaartlaag. De website-URL en copyrightregel
 staan alleen op de home, onderaan het scherm; op kleine schermen kan de home scrollen.
-Het hele menu, inclusief de hamburgerknop, is voorlopig verborgen in beide
-onderdelen. De **Home**-knop links opent de startpagina om van onderdeel te
-wisselen. Bewaarde plannen blijven behouden.
+De hamburgerknop opent het menu in alle onderdelen. De **Home**-knop links opent
+de startpagina om van onderdeel te wisselen. Bewaarde plannen blijven behouden.
 
 Beide toepassingen gebruiken dezelfde compacte mobiele kop, knoppen en kaartlagen.
-De uitgebreide menuopties blijven in de code behouden, maar zijn voorlopig niet
-via de interface beschikbaar. De copyrightregel staat alleen op de home.
+Het menu bevat een gedeelde schuifbalk voor de verwachte teamsnelheid (1–30 km/u,
+stappen van 0,5). Tijdens het schuiven worden de schatting en **Finish ~HH:mm**
+direct bijgewerkt. De gekozen snelheid blijft bewaard en wordt meegenomen naar
+andere onderdelen. De finishtijd rekent zonder stops, bootwachttijd of omwegen.
+De copyrightregel staat alleen op de home.
 Plaats en status staan naast elkaar; lange plaatsnamen worden visueel ingekort
 en blijven volledig beschikbaar in de puntdetails. De opgangkop toont alleen
 de korte indicatie, zoals **Voldoende opties**; aantallen staan bij **Alle opgangen**
@@ -36,15 +38,32 @@ Beide onderdelen tonen **Finish ~HH:mm** bij de kaart: geschatte aankomst op bas
 van de ingestelde starttijd en het teamtempo, zonder stops, bootwachttijd of omwegen.
 Bij aankomst op een andere dag staat de datum erbij.
 Het blok met de bewaarde wisselafspraak staat niet meer onder de kaart.
-De onderstaande beschrijving van menuacties documenteert de behouden functies;
-die acties zijn pas weer beschikbaar wanneer het menu opnieuw wordt getoond.
+De onderstaande beschrijving van menuacties documenteert de beschikbare functies.
 
 **Kaart** of **Luchtfoto** wordt lokaal onthouden en bij wisselen meegenomen.
+Alle kaarten starten standaard met **Luchtfoto**. De oude automatisch bewaarde
+kaartstand wordt eenmalig gereset; vanaf deze versie wordt een expliciete
+kaartkeuze weer onthouden. De twee supporterkaarten wisselen samen van kaartlaag.
+Iedere kaart heeft rechtsboven een knop met hoekpijlen: **Vergroot kaart** vult
+het scherm, **Verklein kaart** herstelt de gewone weergave. Ook Escape sluit de
+grote kaart. Dit werkt zonder de native fullscreen-API, ook op iPhone/iPad.
+Bij openen of opnieuw richten staat de loper-markering linksonder, met maximaal
+8 km route vooruit in beeld. Bij **Waar ben ik?** blijft ook jouw GPS-punt zichtbaar;
+de kaart zoomt zo nodig verder uit, zonder de lopers te centreren.
 Bij rechtstreeks geopende HTML-bestanden kan iedere pagina eigen browseropslag
 hebben. Daarom wordt de kaartkeuze bij het wisselen kort via de URL overgedragen
 en daarna uit de URL verwijderd. Onafhankelijk geopende tabs synchroniseren niet
 automatisch. Op een website delen beide pagina's de voorkeuren binnen dezelfde
 origin.
+
+Op de home staat rechts een compacte knop **Op startscherm zetten**, zonder
+extra vraagtekst.
+Dezelfde optie staat in het hamburger-menu. Ondersteunde browsers tonen na een
+tik de eigen installatieprompt. Op iPhone/iPad staan er instructies voor Safari:
+**Deel → Zet op beginscherm → Voeg toe**. Andere browsers gebruiken hun
+installatie- of startschermoptie. Een al als app geopende WCC toont de uitnodiging
+niet opnieuw. Alle app-pagina's delen hetzelfde manifest en startschermicoon.
+Installeren maakt de kaarttegels niet offline beschikbaar.
 
 De vormgeving sluit aan bij de [West Coast Challenge-website](https://www.westcoastchallenge.nl/):
 donker inktkleurig, oranje accent, papierkleurige achtergrond, hoekige knoppen en
@@ -67,6 +86,21 @@ Met **Geef waarneming door** opent een dialoog om plaats en passage-tijd in te
 voeren. **Reset waarnemingen** verschijnt zodra er waarnemingen zijn opgeslagen.
 De wisselknoppen tussen deze twee supporterweergaven staan direct onder de titelbalk.
 **Waar ben ik?** opent met een grotere kaart en standaard alleen parkeerplaatsen.
+Parkeren betreft autoparkeerplaatsen volgens OSM. Plekken met een bekend verbod voor
+auto's, beperkte toegang (prive, klanten of vergunning), uitsluitend fiets- of
+motorplaatsen en nul autoplekken worden niet aangeboden. Expliciete autotoegang
+gaat voor algemenere toegangstags. Ontbrekende toegangstags in de ingebouwde gegevens bewijzen geen
+actuele bereikbaarheid; controleer altijd de borden ter plaatse.
+Tik op een parkeerplaats op de kaart of in de lijst en kies **Navigeer met auto
+in Maps** in de kaartpopup. De Google Maps-link gebruikt autorijden en opent de
+Maps-app als de telefoon die link met de app afhandelt, anders de browser.
+Met `node fetch-supporter-data.cjs --parking-only` vernieuw je alleen de
+autoparkeerplaatsen en hun OSM-toegangstags. Andere voorzieningen blijven
+ongewijzigd; `parkingFetched` vermeldt de aparte ophaaldatum. Pas na een
+volledige geslaagde ophaalronde worden de ingebouwde gegevens vervangen.
+Oudere exports bevatten geen voertuigspecifieke toegangstags. Die records worden
+op het OSM-type `parking` beoordeeld; verdere autotoegangschecks vereisen een
+geslaagde vernieuwing.
 Met **Kies tijd, plaats en faciliteiten** kies je eerst uit verwachte loperposities
 voor verschillende tijdstippen. **Andere tijd…** toont een minutenveld (0–180);
 alleen **Anders… kies zelf een plaats** toont de plaatszoeker langs de route.

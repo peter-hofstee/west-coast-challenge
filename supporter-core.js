@@ -11,10 +11,16 @@ globalThis.SupporterCore = (() => {
     return 6371000 * 2 * Math.atan2(Math.sqrt(boundedHaversine), Math.sqrt(1 - boundedHaversine));
   }
 
+  function isCarParking(item) {
+    const access = item.motorcar ?? item.motorVehicle ?? item.vehicle ?? item.access;
+    return item.k === "P" && item.a === "parking" &&
+      (access == null || ["yes", "permissive", "designated", "destination", "public"].includes(access)) &&
+      !["bicycle", "motorcycle", "underground"].includes(item.parking) && item.capacityCars !== 0;
+  }
   function prepare(route, project, data, maxGap = 600) {
     if (!Array.isArray(data?.items)) throw new Error("Supporterdata ontbreekt of is ongeldig.");
     const items = data.items.map(item => ({ ...item, projection: project(route, item.p) }))
-      .filter(item => item.projection.gap <= maxGap);
+      .filter(item => item.projection.gap <= maxGap && (item.k !== "P" || isCarParking(item)));
     const accesses = items.filter(item => item.k === "A")
       .sort((a, b) => a.projection.gap - b.projection.gap || a.projection.meters - b.projection.meters);
     const uniqueAccesses = [];
@@ -134,5 +140,5 @@ globalThis.SupporterCore = (() => {
     }
     return sorted;
   }
-  return { kindNames, prepare, segments, segmentIndexAt, expectedMeters, predictLocation, select, title, hoursNote, feeNote, navigationUrl, searchPlaces, trackMetrics };
+  return { kindNames, prepare, isCarParking, segments, segmentIndexAt, expectedMeters, predictLocation, select, title, hoursNote, feeNote, navigationUrl, searchPlaces, trackMetrics };
 })();

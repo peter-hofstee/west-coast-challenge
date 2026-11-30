@@ -71,7 +71,7 @@
     if (currentView === "they" && trackerMap) renderTracking();
     if (map && trackerMap) requestAnimationFrame(() => {
       if (currentView === "me") { map.invalidateSize(); useTime(false); }
-      else trackerMap.invalidateSize();
+      else { trackerMap.invalidateSize(); focusTrackerPosition(); }
     });
   }
   function loadSettings() {
@@ -115,6 +115,10 @@
     const box = element("div");
     box.append(element("strong", sup.title(item)), element("br"));
     box.append(document.createTextNode(sup.kindNames[item.k] + " · " + km(item.projection.meters) + " · team ± " + clock(arrival(item))));
+    box.append(element("br"));
+    const link = element("a", item.k === "A" ? "Navigeer te voet in Maps" : "Navigeer met auto in Maps", "action-link");
+    link.href = sup.navigationUrl(item);
+    box.append(link);
     return box;
   }
   function render(focusMap = true) {
@@ -353,6 +357,7 @@
       const now = current.instant;
       const start = startTime();
       const speed = Number($("speed").value);
+      WccShell.updateTeamPlan(route.total, start, speed);
       const targetTime = new Date(now.getTime() + (currentView === "me" ? forecastMinutes : 0) * 60000);
       const elapsed = (targetTime.getTime() - start.getTime()) / 3600000;
       const meters = prediction
@@ -387,7 +392,7 @@
         $("team-prediction").hidden = false;
         if (focusTarget === "team" && herePosition && map?.getSize().x && map.getSize().y) {
           const bounds = map.getBounds();
-          if (!bounds.contains(point) || !bounds.contains(herePosition)) focusMapOnTeam(point);
+          if (!bounds.contains(point) || !bounds.contains(herePosition)) focusMapOnTeam(meters);
         }
       }
       const icon = L.divIcon({
@@ -506,7 +511,7 @@
       if (currentView === "me") {
         if (focusTarget === "team") useTime(false);
         $("observation-dialog").close();
-      }
+      } else focusTrackerPosition();
       status("Waarneming toegevoegd.");
     } catch (error) { status("Waarneming niet opgeslagen: " + error.message, true); }
   }
@@ -563,13 +568,11 @@
       ? prediction.meters
       : sup.expectedMeters(startTime(), targetTime, Number($("speed").value), route.total);
   }
-  function focusMapOnTeam(point) {
-    if (herePosition) {
-      if (core.distance(point, herePosition) < 20) map.setView(point, 14);
-      else map.fitBounds(L.latLngBounds([point, herePosition]), { padding: [32, 32], maxZoom: 14, animate: false });
-    } else {
-      map.setView(point, 14);
-    }
+  function focusMapOnTeam(meters) {
+    WccShell.focusRoutePosition(map, route, meters, herePosition ? [herePosition] : []);
+  }
+  function focusTrackerPosition() {
+    WccShell.focusRoutePosition(trackerMap, route, latestPrediction ? latestPrediction.meters : expectedTeamMeters());
   }
   function useTime(refreshPrediction = true) {
     try {
@@ -591,7 +594,7 @@
             : "Team " + leadText + "rond km " + (meters / 1000).toFixed(1).replace(".", ",") +
               " (" + formatSpeed(speed) + " sinds de start).";
       chooseSegment(meters, note);
-      focusMapOnTeam(core.pointAt(route, meters));
+      focusMapOnTeam(meters);
     } catch (error) { status(error.message, true); }
   }
   function requestLocationOnOpen() {
@@ -621,7 +624,7 @@
               ? "Je bent " + (projection.gap / 1000).toFixed(1).replace(".", ",") + " km van de route; toont het dichtstbijzijnde routedeel."
               : "Je bent bij km " + (projection.meters / 1000).toFixed(1).replace(".", ",") + " van de route.");
           }
-          focusMapOnTeam(core.pointAt(route, expectedTeamMeters()));
+          focusMapOnTeam(expectedTeamMeters());
           renderTracking();
         } catch (error) {
           if (centerOnHere) $("focus-note").textContent = "";
@@ -639,6 +642,7 @@
   function init() {
     setSupporterView(new URL(location.href).searchParams.get("wcc-view"), false);
     loadSettings();
+    $("speed").value = String(WccShell.teamSpeed(Number($("speed").value)));
     try { loadObservations(); }
     catch (error) { storageError = error; observations = []; status("Waarnemingen niet geladen: " + error.message, true); }
     $("observation-time").value = defaultObservationTime();
@@ -670,6 +674,11 @@
       renderTracking();
       if (currentView === "me") useTime(false);
     };
+    document.addEventListener("wcc-speed-change", event => {
+      $("speed").value = String(event.detail.speed);
+      $("speed").onchange();
+      if (currentView === "they") focusTrackerPosition();
+    });
     $("place-search-form").onsubmit = event => {
       event.preventDefault();
       selectedPlace = null;
@@ -699,9 +708,9 @@
     selectedLayer = L.layerGroup().addTo(trackerMap);
     try {
       const meters = expectedTeamMeters();
-      trackerMap.setView(core.pointAt(route, meters), 14);
+      WccShell.focusRoutePosition(trackerMap, route, meters);
     } catch (error) {
-      trackerMap.setView(route.points[0], 14);
+      WccShell.focusRoutePosition(trackerMap, route, 0);
       status("Verwachte kaartpositie niet bepaald: " + error.message, true);
     }
     map = L.map("map");
@@ -718,6 +727,7 @@
     document.addEventListener("wcc-app-open", () => {
       trackerMap.invalidateSize(); renderTracking();
       if (currentView === "me") { map.invalidateSize(); useTime(false); }
+      else focusTrackerPosition();
     });
   }
   try { init(); } catch (error) { status("Supporterpagina niet geladen: " + error.message, true); throw error; }

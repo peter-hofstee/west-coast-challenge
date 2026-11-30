@@ -113,7 +113,7 @@ const body = `${header}
       <p id="location-options-error" class="error" role="alert" hidden></p>
       <fieldset class="facility-options">
         <legend>Faciliteiten</legend>
-        <label><input type="checkbox" data-facility-kind="P" checked> Parkeerplaatsen</label>
+        <label><input type="checkbox" data-facility-kind="P" checked> Parkeerplaatsen (auto)</label>
         <label><input type="checkbox" data-facility-kind="H"> Eten en drinken</label>
         <label><input type="checkbox" data-facility-kind="T"> Toiletten</label>
         <label><input type="checkbox" data-facility-kind="A"> Strandopgangen</label>

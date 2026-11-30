@@ -6,8 +6,10 @@ globalThis.WccShell = (() => {
     supporter: { name: "Waar zijn ze?", file: "supporter.html", role: "supporter", view: "they" },
     "supporter-location": { name: "Waar ben ik?", file: "supporter.html", role: "supporter", view: "me" }
   };
-  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v2";
-  let currentApp, menu, timer;
+  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v3", speedKey = "wcc-team-speed-v1";
+  let currentApp, menu, timer, expandedMap;
+  let speedInput, speedOutput, finishOutput, installPrompt;
+  const mapLayers = [];
   const startTime = new Date("2026-12-12T04:30:00+01:00").getTime();
 
   function updateCountdown() {
@@ -93,7 +95,9 @@ globalThis.WccShell = (() => {
       visible(false);
       document.querySelector("header h1").focus();
     } else {
-      location.assign(destination(id, read(layerKey, ["kaart", "luchtfoto"]) || "kaart", location.href, role));
+      const url = new URL(destination(id, read(layerKey, ["kaart", "luchtfoto"]) || "luchtfoto", location.href, role));
+      url.searchParams.set("wcc-speed", String(teamSpeed(10)));
+      location.assign(url.href);
     }
   }
   function setCurrentApp(id) {
@@ -131,7 +135,7 @@ globalThis.WccShell = (() => {
     document.documentElement.dataset.wccApp = id;
     menu = document.getElementById(menuId);
     const toggle = document.getElementById(toggleId);
-    toggle.hidden = true;
+    toggle.hidden = false;
     const title = document.querySelector("header h1");
     title.textContent = "WCC - " + apps[id].name; title.tabIndex = -1;
     toggle.setAttribute("aria-label", "Menu"); toggle.title = "Menu";
@@ -149,6 +153,8 @@ globalThis.WccShell = (() => {
     }
     const notice = document.createElement("p"); notice.className = "wcc-menu-status"; notice.setAttribute("role", "status");
     menu.querySelector(".dialog-header").after(nav, notice);
+    initSpeedMenu(nav);
+    initInstallation(notice);
     const homeButton = document.createElement("button"); homeButton.type = "button"; homeButton.className = "wcc-home-button";
     homeButton.setAttribute("aria-label", "Home"); homeButton.title = "Home";
     const homeIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -175,13 +181,75 @@ globalThis.WccShell = (() => {
       if (["deelnemer", "supporter"].includes(role)) write(roleKey, role);
       else report("Onbekende rol; kies Deelnemer of Supporter.");
     }
+    const speed = url.searchParams.get("wcc-speed");
+    if (speed !== null) {
+      if (validSpeed(Number(speed))) write(speedKey, String(Number(speed)));
+      else report("Ongeldige teamsnelheid; kies 1 tot 30 km/u.");
+    }
+    url.searchParams.delete("wcc-speed");
     url.searchParams.delete("wcc-open"); url.searchParams.delete("wcc-layer"); url.searchParams.delete("wcc-role");
     if (url.href !== location.href) history.replaceState(history.state, "", url.href);
     history.scrollRestoration = "manual";
     if (opened) { write(roleKey, read(roleKey, ["deelnemer", "supporter"]) || "deelnemer"); visible(false); }
     else home();
   }
+  function addMapExpander(map) {
+    const control = L.control({ position: "topright" });
+    control.onAdd = () => {
+      const box = document.createElement("div");
+      box.className = "leaflet-control wcc-map-expander";
+      const button = document.createElement("button");
+      button.type = "button";
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      for (const [key, value] of Object.entries({ fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })) path.setAttribute(key, value);
+      icon.append(path); button.append(icon); box.append(button);
+      const label = expanded => {
+        button.title = expanded ? "Verklein kaart" : "Vergroot kaart";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(expanded));
+        path.setAttribute("d", expanded ?
+          "M3 9h6V3m0 6L3 3M15 3v6h6m-6 0 6-6M3 15h6v6m0-6-6 6M15 21v-6h6m-6 0 6 6" :
+          "M9 3H3v6m0-6 6 6M15 3h6v6m0-6-6 6M3 15v6h6m-6 0 6-6M21 15v6h-6m6 0-6-6");
+      };
+      const resize = expanded => {
+        map.getContainer().classList.toggle("wcc-map-expanded", expanded);
+        document.body.classList.toggle("wcc-map-expanded-page", expanded);
+        label(expanded);
+        map.invalidateSize();
+        button.focus();
+      };
+      label(false);
+      button.onclick = () => {
+        const wasExpanded = expandedMap?.map === map;
+        if (expandedMap) expandedMap.restore();
+        if (!wasExpanded) {
+          resize(true);
+          expandedMap = { map, restore() { resize(false); expandedMap = null; } };
+        }
+      };
+      L.DomEvent.disableClickPropagation(box);
+      L.DomEvent.disableScrollPropagation(box);
+      return box;
+    };
+    control.addTo(map);
+    map.on("unload", () => { if (expandedMap?.map === map) expandedMap.restore(); });
+  }
   function addMapLayers(map) {
+    if (!mapLayers.length) addEventListener("keydown", event => {
+      if (!expandedMap) return;
+      if (event.key === "Escape") {
+        expandedMap.restore(); event.preventDefault();
+      } else if (event.key === "Tab") {
+        const stops = [...expandedMap.map.getContainer().querySelectorAll("a[href], button, input, [tabindex]")]
+          .filter(node => node.tabIndex >= 0 && !node.disabled && node.getClientRects().length);
+        const index = stops.indexOf(document.activeElement);
+        if (stops.length && (event.shiftKey ? index <= 0 : index < 0 || index === stops.length - 1)) {
+          stops[event.shiftKey ? stops.length - 1 : 0].focus(); event.preventDefault();
+        }
+      }
+    });
     const street = L.tileLayer("https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: 'Kaart: <a href="https://www.pdok.nl/">PDOK BRT</a> (Kadaster, CC BY 4.0)'
     });
@@ -209,9 +277,145 @@ globalThis.WccShell = (() => {
     for (const [key, value] of Object.entries({ fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })) path.setAttribute(key, value);
     icon.append(path); toggle.append(icon);
     map.on("baselayerchange", event => {
-      write(layerKey, event.layer === aerial ? "luchtfoto" : "kaart");
+      const imagery = event.layer === aerial;
+      write(layerKey, imagery ? "luchtfoto" : "kaart");
+      for (const other of mapLayers) {
+        if (other.map === map) continue;
+        other.map.removeLayer(imagery ? other.street : other.aerial);
+        const selected = imagery ? other.aerial : other.street;
+        if (!other.map.hasLayer(selected)) selected.addTo(other.map);
+        other.control.collapse();
+      }
       control.collapse();
     });
+    addMapExpander(map);
+    mapLayers.push({ map, street, aerial, control });
+  }
+  function focusRoutePosition(map, route, meters, additionalPoints = []) {
+    const size = map.getSize();
+    const here = RoutePlanner.pointAt(route, meters);
+    if (!size.x || !size.y) {
+      map.setView(here, 14, { animate: false });
+      return;
+    }
+    const to = Math.min(route.total, meters + 8000);
+    const ahead = route.points.filter((_, index) => route.cumulative[index] > meters && route.cumulative[index] < to);
+    const points = [...ahead, RoutePlanner.pointAt(route, to), ...additionalPoints];
+    const anchor = L.point(size.x * 0.3, size.y * 0.8);
+    let zoom = 16;
+    const fits = level => {
+      const origin = map.project(here, level);
+      return points.every(point => {
+        const offset = map.project(point, level).subtract(origin).add(anchor);
+        return offset.x > 24 && offset.x < size.x - 24 && offset.y > 24 && offset.y < size.y - 24;
+      });
+    };
+    while (zoom > 3 && !fits(zoom)) zoom -= 1;
+    const shift = L.point(size.x / 2 - anchor.x, size.y / 2 - anchor.y);
+    const center = map.unproject(map.project(here, zoom).add(shift), zoom);
+    map.setView(center, zoom, { animate: false });
+  }
+  function validSpeed(speed) {
+    return Number.isFinite(speed) && speed >= 1 && speed <= 30;
+  }
+  function teamSpeed(fallback) {
+    try {
+      const stored = localStorage.getItem(speedKey);
+      if (stored === null) return fallback;
+      const speed = Number(stored);
+      if (!validSpeed(speed)) throw new Error("Ongeldige teamsnelheid.");
+      return speed;
+    } catch (error) {
+      report("Teamsnelheid niet geladen: " + error.message);
+      return fallback;
+    }
+  }
+  function initSpeedMenu(nav) {
+    const section = document.createElement("section");
+    section.className = "wcc-speed-settings";
+    const label = document.createElement("label");
+    label.htmlFor = "wcc-team-speed";
+    label.textContent = "Verwachte teamsnelheid";
+    speedInput = document.createElement("input");
+    speedInput.id = "wcc-team-speed";
+    speedInput.type = "range";
+    speedInput.min = "1"; speedInput.max = "30"; speedInput.step = "0.5";
+    speedInput.value = String(teamSpeed(10));
+    speedOutput = document.createElement("output");
+    speedOutput.htmlFor = speedInput.id;
+    finishOutput = document.createElement("p");
+    finishOutput.id = "wcc-team-finish";
+    finishOutput.setAttribute("aria-live", "polite");
+    speedInput.addEventListener("input", () => {
+      const speed = Number(speedInput.value);
+      if (!validSpeed(speed)) { report("Kies een teamsnelheid tussen 1 en 30 km/u."); return; }
+      write(speedKey, String(speed));
+      document.dispatchEvent(new CustomEvent("wcc-speed-change", { detail: { speed } }));
+    });
+    section.append(label, speedOutput, speedInput, finishOutput);
+    nav.after(section);
+  }
+  function updateTeamPlan(total, start, speed) {
+    if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(start?.getTime?.()) || !validSpeed(speed)) {
+      throw new Error("Ongeldige route, starttijd of teamsnelheid.");
+    }
+    speedInput.value = String(speed);
+    speedOutput.textContent = speed.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " km/u";
+    speedInput.setAttribute("aria-valuetext", speedOutput.textContent);
+    finishOutput.textContent = arrivalText(new Date(start.getTime() + total * 3600 / speed), start);
+  }
+  function installed() {
+    return globalThis.matchMedia("(display-mode: standalone)").matches || globalThis.navigator.standalone === true;
+  }
+  function updateInstallation() {
+    for (const node of document.querySelectorAll(".wcc-install-invitation, .wcc-install-menu")) node.hidden = installed();
+  }
+  function installMessage(text) {
+    for (const node of document.querySelectorAll(".wcc-install-help")) {
+      node.textContent = text;
+      node.hidden = false;
+    }
+  }
+  async function installApp() {
+    if (installPrompt) {
+      const prompt = installPrompt;
+      installPrompt = null;
+      try {
+        await prompt.prompt();
+        const choice = await prompt.userChoice;
+        installMessage(choice.outcome === "accepted"
+          ? "WCC wordt aan je startscherm toegevoegd."
+          : "Je kunt WCC later toevoegen via het menu.");
+      } catch (error) { report("App installeren mislukt: " + error.message); }
+      return;
+    }
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    installMessage(ios
+      ? "Open WCC in Safari. Tik op Deel, kies ‘Zet op beginscherm’ en daarna ‘Voeg toe’."
+      : "Open het browsermenu (⋮) en kies ‘App installeren’ of ‘Toevoegen aan startscherm’. Op je computer kan dit ook via het installatie-icoon in de adresbalk.");
+  }
+  function initInstallation(notice) {
+    const section = document.createElement("section");
+    section.className = "wcc-install-menu";
+    const button = document.createElement("button");
+    button.type = "button"; button.textContent = "Zet WCC op je startscherm";
+    const help = document.createElement("p");
+    help.className = "wcc-install-help"; help.hidden = true;
+    help.setAttribute("role", "status");
+    section.append(button, help); notice.after(section);
+    button.addEventListener("click", installApp);
+    for (const homeButton of document.querySelectorAll("[data-wcc-install]")) homeButton.addEventListener("click", installApp);
+    globalThis.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      installPrompt = event;
+      updateInstallation();
+    });
+    globalThis.addEventListener("appinstalled", () => {
+      installPrompt = null;
+      for (const node of document.querySelectorAll(".wcc-install-invitation, .wcc-install-menu")) node.hidden = true;
+    });
+    updateInstallation();
   }
   function positionMarker(point, description) {
     const pin = document.createElement("div");
@@ -236,5 +440,5 @@ globalThis.WccShell = (() => {
     icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>';
     return icon;
   }
-  return { init, home, setCurrentApp, addMapLayers, destination, positionMarker, arrivalText, darkIcon };
+  return { init, home, setCurrentApp, addMapLayers, focusRoutePosition, teamSpeed, updateTeamPlan, destination, positionMarker, arrivalText, darkIcon };
 })();

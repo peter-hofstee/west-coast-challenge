@@ -40,6 +40,10 @@ const startupCopy = `<div class="startup-copy">
         <button type="button" data-wcc-choice="supporter" data-wcc-only="supporter" hidden><strong>Waar zijn ze?</strong><small>Passages, tempo en verwachte finish</small></button>
         <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
       </div>
+      <section class="wcc-install-invitation">
+        <button type="button" data-wcc-install>Op startscherm zetten</button>
+        <p class="wcc-install-help" role="status" hidden></p>
+      </section>
       <p id="wcc-message" role="status"></p>
     </div>
       <footer class="startup-footer">
@@ -52,6 +56,9 @@ const startupCopy = `<div class="startup-copy">
 for (const file of ["strandknelpunten.html", "index.html"]) {
   const target = path.join(__dirname, file);
   let html = fs.readFileSync(target, "utf8");
+  html = html.replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\s*/g, "")
+    .replace(/<meta name="apple-mobile-web-app-capable"[^>]*>\s*/g, "");
+  html = html.replace("</head>", '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icon-192.png?v=2">\n<meta name="apple-mobile-web-app-capable" content="yes">\n</head>');
   for (const [id, content] of beachSources) {
     const pattern = new RegExp(`(<script id="${id}"[^>]*>)[\\s\\S]*?(</script>)`);
     if (!pattern.test(html)) throw new Error("Beach source placeholder missing in " + file + ": " + id);

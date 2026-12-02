@@ -1538,7 +1538,7 @@ globalThis.WccShell = (() => {
         const instant = shown?.instant ?? planner.initialPositionTime(start, now()).instant;
         const point = shown?.point ?? planner.pointAt(route, planner.metersAtTime(route, start, instant, teamSpeed(10)));
         const coords = { latitude: point[0], longitude: point[1], accuracy: 0 };
-        location.assign("https://wa.me/?text=" + encodeURIComponent(sharedLocationMessage(coords, instant.getTime(), route)));
+        location.assign("https://api.whatsapp.com/send?text=" + encodeURIComponent(sharedLocationMessage(coords, instant.getTime(), route)));
       } catch (error) { report("Locatie delen mislukt: " + error.message); }
       return;
     }
@@ -1547,7 +1547,7 @@ globalThis.WccShell = (() => {
     try {
       navigator.geolocation.getCurrentPosition(({ coords }) => {
         try {
-          location.assign("https://wa.me/?text=" + encodeURIComponent(sharedLocationMessage(coords, Date.now())));
+          location.assign("https://api.whatsapp.com/send?text=" + encodeURIComponent(sharedLocationMessage(coords, Date.now())));
         } catch (error) { report("Locatie delen mislukt: " + error.message); }
       }, error => {
         const reasons = { 1: "Toestemming voor locatie is geweigerd.", 2: "De GPS-positie is niet beschikbaar.", 3: "De GPS-aanvraag duurde te lang." };
@@ -2353,7 +2353,7 @@ globalThis.WccShell = (() => {
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="wcc-version" content="8942f94acf93">
+<meta name="wcc-version" content="2f381ae1bfc0">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">

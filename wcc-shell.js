@@ -206,7 +206,7 @@ globalThis.WccShell = (() => {
         const instant = shown?.instant ?? planner.initialPositionTime(start, now()).instant;
         const point = shown?.point ?? planner.pointAt(route, planner.metersAtTime(route, start, instant, teamSpeed(10)));
         const coords = { latitude: point[0], longitude: point[1], accuracy: 0 };
-        location.assign("https://wa.me/?text=" + encodeURIComponent(sharedLocationMessage(coords, instant.getTime(), route)));
+        location.assign("https://api.whatsapp.com/send?text=" + encodeURIComponent(sharedLocationMessage(coords, instant.getTime(), route)));
       } catch (error) { report("Locatie delen mislukt: " + error.message); }
       return;
     }
@@ -215,7 +215,7 @@ globalThis.WccShell = (() => {
     try {
       navigator.geolocation.getCurrentPosition(({ coords }) => {
         try {
-          location.assign("https://wa.me/?text=" + encodeURIComponent(sharedLocationMessage(coords, Date.now())));
+          location.assign("https://api.whatsapp.com/send?text=" + encodeURIComponent(sharedLocationMessage(coords, Date.now())));
         } catch (error) { report("Locatie delen mislukt: " + error.message); }
       }, error => {
         const reasons = { 1: "Toestemming voor locatie is geweigerd.", 2: "De GPS-positie is niet beschikbaar.", 3: "De GPS-aanvraag duurde te lang." };

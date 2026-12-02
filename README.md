@@ -46,6 +46,9 @@ De knoppen delen met een druk, zonder invoerformulier. Vóór wedstrijddag deelt
 de getoonde **Onze positie** met het bijbehorende tijdstip; de home deelt het routepunt
 van de tijdbalk en teamsnelheid. Vanaf wedstrijddag haalt de app de huidige GPS-positie op
 en opent WhatsApp in hetzelfde tabblad, zonder pop-up of extra tabblad.
+De app gebruikt rechtstreeks `https://api.whatsapp.com/send?text=...`, zodat
+de ren- en aanmoedigingsemoji behouden blijven. De `wa.me`-doorverwijzing wordt
+overgeslagen omdat die deze emoji's door vervangingstekens kan vervangen.
 Bij een GPS-fout blijft de app staan en wordt de fout gemeld.
 De vaste korte app-link is **https://is.gd/wcc26** en verwijst naar de
 gepubliceerde supporterpagina. WhatsApp gebruikt diezelfde korte link met

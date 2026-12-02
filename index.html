@@ -2418,7 +2418,7 @@ globalThis.WccShell = (() => {
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="wcc-version" content="428ca2f7ed4c">
+<meta name="wcc-version" content="9062e1a2af3f">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -3098,9 +3098,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       function upcomingAccesses(route, accesses, meters) {
         if (!Number.isFinite(meters) || meters < 0 || meters > route.total) throw new Error("Ongeldige positie voor komende opgangen.");
-        return accessesBetween(route, accesses, { from: meters, to: Math.min(route.total, meters + 10000) + 1 })
+        const candidates = accessesBetween(route, accesses, { from: meters, to: Math.min(route.total, meters + 10000) + 1 })
           .filter(access => access.projection.meters <= route.total && access.projection.meters - meters <= 10000)
           .sort((a, b) => a.projection.meters - b.projection.meters);
+        const selected = [];
+        for (const access of candidates) {
+          if (!selected.length || access.projection.meters - selected.at(-1).projection.meters >= 300) selected.push(access);
+        }
+        return selected;
       }
       function conditionAtPosition(sections, windows, meters) {
         if (!Array.isArray(sections) || !sections.length || !Number.isFinite(meters) ||

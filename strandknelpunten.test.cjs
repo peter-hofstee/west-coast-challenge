@@ -23,8 +23,21 @@ test("upcoming accesses include exactly 10 km ahead, but not passed, off-route o
   assert.equal(beach.upcomingAccesses(route, points, route.total).length, 0);
   const duplicates = [candidate(3000), { ...candidate(3030), point: core.pointAt(route, 3100) },
     { ...candidate(3040), point: core.pointAt(route, 3000), confirmed: true }];
-  assert.deepEqual(Array.from(beach.upcomingAccesses(route, duplicates, from), point => point.projection.meters), [3030, 3040]);
+  assert.deepEqual(Array.from(beach.upcomingAccesses(route, duplicates, from), point => point.projection.meters), [3030]);
   assert.throws(() => beach.upcomingAccesses(route, points, NaN), /Ongeldige positie/);
+});
+
+test("upcoming accesses keep one per 300 route meters, including exactly 300 m and chains of nearby accesses", () => {
+  for (const [positions, expected] of [
+    [[1000, 1299], [1000]],
+    [[1300, 1000], [1000, 1300]],
+    [[1600, 1200, 1000, 1400], [1000, 1400]]
+  ]) {
+    const points = positions.map(meters => ({ ...access(meters, String(meters)), projection: { meters, gap: 0 } }));
+    const selected = beach.upcomingAccesses(route, points, 0);
+    assert.deepEqual(Array.from(selected, point => point.projection.meters), expected);
+    assert.ok(selected.every((point, index) => !index || point.projection.meters - selected[index - 1].projection.meters >= 300));
+  }
 });
 
 test("beach indication distinguishes good gaps, terrain, passages and finish from access availability", () => {

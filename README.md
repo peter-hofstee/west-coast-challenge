@@ -292,6 +292,9 @@ Dit is geen automatische LiveTrack/Garmin-koppeling.
    aantal en een indicatie van de spreiding. Het voorstel respecteert de minimale
    beurt en resterende finishafstand van 4 km en sluit bekende fietsverboden uit.
    **Alle opgangen** klapt de volledige afstandsgesorteerde lijst en kaartpunten open.
+   Opgangen liggen daarin minstens 300 route-meters uit elkaar; bij dichterbij
+   gelegen varianten blijft de eerstvolgende over. De compacte voorstellen,
+   aantallen en kaartpunten gebruiken dezelfde selectie. KNRM-posten blijven apart zichtbaar.
    Het kleine fietsicoon naast een opgang opent Google Maps in fietsmodus. Vóór
    wedstrijddag vertrekt de route vanaf onze geschatte positie op het parcours;
    vanaf 12 december 2026 laat de app het vertrekpunt weg, zodat Google Maps de

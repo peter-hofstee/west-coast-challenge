@@ -240,7 +240,7 @@ globalThis.WccShell = (() => {
       timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
     }).format(new Date(instant));
     const km = meters => (meters / 1000).toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
-    let update = "Om " + clock(at) + " zijn we " +
+    let update = "🏃 De West Coast Challenge: om " + clock(at) + " zijn we " +
       (place.meters <= 2000 ? "bij " : "in de buurt van ") + place.name + ".";
     if (projected.gap <= Math.max(150, Math.min(500, coords.accuracy * 2))) {
       const remaining = route.total - projected.meters;
@@ -255,8 +255,8 @@ globalThis.WccShell = (() => {
       update += " Vanaf de start: " + km(fromStart) + " hemelsbreed. Nog tot de finish: " +
         km(toFinish) + " hemelsbreed. Verwachte finishtijd: ~" + clock(finish) + " (op basis van hemelsbrede afstand).";
     }
-    return ["*Update West Coast Challenge*", update,
-      "Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:", link].join("\n");
+    return [update,
+      "📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:", link].join("\n");
   }
   function openSection(section) {
     if (typeof section !== "string" || !/^[a-z-]+$/.test(section)) throw new Error("Onbekend knelpunt.");

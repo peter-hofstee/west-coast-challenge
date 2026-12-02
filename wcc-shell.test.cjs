@@ -117,10 +117,10 @@ test("one share click requests fresh GPS and opens WhatsApp with progress and a 
   const whatsapp = new URL(h.context.location.assigned);
   assert.equal(whatsapp.origin, "https://wa.me");
   const text = whatsapp.searchParams.get("text");
-  assert.ok(text.startsWith("*Update West Coast Challenge*\nOm 10:00 zijn we bij Noordwijk."));
+  assert.ok(text.startsWith("🏃 De West Coast Challenge: om 10:00 zijn we bij Noordwijk."));
   assert.ok(text.includes("We hebben 25,0 km afgelegd, nog 75,0 km te gaan. Verwachte finishtijd: ~17:30."));
   assert.equal(text.includes("\n\n"), false);
-  assert.ok(text.includes("Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:\n"));
+  assert.ok(text.includes("\n📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:\n"));
   assert.ok(text.slice(0, text.indexOf("https://")).length < 270);
   const link = new URL(text.slice(text.indexOf("https://")));
   assert.equal(new URLSearchParams(link.hash.slice(1)).get("g"), "52.1,4.5,10,1797066000");
@@ -154,7 +154,7 @@ test("before race day Onderweg shares the displayed position and time without re
   h.shareButton.onclick();
   const text = new URL(h.context.location.assigned).searchParams.get("text");
   assert.ok(!text.includes("test"));
-  assert.ok(text.includes("Om 14:00"));
+  assert.ok(text.includes("om 14:00"));
   assert.ok(text.includes("Verwachte finishtijd: ~21:30."));
   const link = new URL(text.slice(text.indexOf("https://")));
   assert.equal(new URLSearchParams(link.hash.slice(1)).get("g"), "52.1,4.5,0,1797080400");

@@ -111,7 +111,6 @@
     .planner-heading #position-summary { grid-column: 1 / -1; font-size: 11px; font-weight: 400; }
     #next-beach-section { grid-column: 1 / -1; }
     #next-beach-section:empty { display: none; }
-    #beach-details { grid-column: 1 / -1; justify-self: start; min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--cp-accent); font-size: 12px; text-decoration: underline; cursor: pointer; }
     .planner-condition { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
     #beach-signal, #upcoming-signal { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; background: var(--beach-color); }
     .beach-green { --beach-color: var(--cp-success); }
@@ -1213,6 +1212,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   --cp-accent-fg: #0b1418;
   --cp-header-bg: #0b1418;
   --cp-header-fg: #eef1f0;
+  --cp-whatsapp: #25d366;
+  --cp-whatsapp-hover: #1fbd5a;
+  --cp-whatsapp-fg: #0b1418;
 }
 html[data-theme="dark"] {
   --cp-bg: #0b1418;
@@ -1265,6 +1267,10 @@ header h1 { margin-inline-end: auto; min-width: 0; }
 .wcc-about-open:hover, .wcc-about-open:focus-visible { opacity: 1; }
 .wcc-about { text-align: left; }
 .wcc-about p { margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
+.wcc-about-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.wcc-about-actions a { display: inline-flex; flex: 1 1 160px; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; box-sizing: border-box; background: var(--cp-accent); color: var(--cp-accent-fg); text-decoration: none; text-align: center; text-transform: uppercase; font: 400 16px/1.3 "Oswald", "Segoe UI", sans-serif; }
+.wcc-about-actions a:hover { background: var(--cp-accent-hover); }
+.wcc-about-actions a:focus-visible { outline: 2px solid var(--cp-text); outline-offset: 3px; }
 #startup-screen .startup-title { margin: 0; font: 400 clamp(32px, 10vw, 56px)/1.15 "Archivo Black", "Segoe UI", sans-serif; text-transform: uppercase; }
 .startup-date { margin: 12px 0 0; font: 400 16px/1.3 "Oswald", "Segoe UI", sans-serif; }
 .startup-countdown { margin: 4px 0 0; font: 600 14px/1.3 "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
@@ -1277,6 +1283,15 @@ header h1 { margin-inline-end: auto; min-width: 0; }
 .role-toggle [aria-pressed="true"] { background: var(--cp-accent); color: var(--cp-accent-fg); }
 .start-choices { display: grid; gap: 12px; margin-top: 16px; }
 .start-choices button { display: grid; gap: 4px; width: 100%; min-height: 72px; padding: 12px; background: var(--cp-surface); color: var(--cp-text); border: 1px solid var(--cp-border); text-transform: none; }
+.wcc-onroad-choices { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
+button.wcc-share-location, .start-choices button.wcc-share-location { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; padding: 8px; box-sizing: border-box; border: 1px solid var(--cp-whatsapp); border-radius: .625rem; background: var(--cp-whatsapp); color: var(--cp-whatsapp-fg); }
+button.wcc-share-location:hover { background: var(--cp-whatsapp-hover); border-color: var(--cp-whatsapp-hover); }
+.wcc-share-location svg { width: 22px; height: 22px; flex: none; }
+.start-choices .wcc-onroad-choices button.wcc-share-location { width: 72px; height: auto; min-height: 72px; }
+.wcc-onroad-choices .wcc-share-location svg { width: 30px; height: 30px; }
+.planner-heading:has(.wcc-share-location) { grid-template-columns: minmax(0, 1fr) auto 44px; }
+.planner-heading .wcc-share-location { grid-column: 3; grid-row: 1 / span 3; justify-self: end; }
+.planner-heading:has(.wcc-share-location) #position-summary, .planner-heading #next-beach-section { grid-column: 1 / 3; }
 .start-choices strong { font: 400 22px/1.2 "Oswald", "Segoe UI", sans-serif; }
 .start-choices small { font: 13px/1.5 "Segoe UI", sans-serif; color: var(--cp-text-muted); }
 #wcc-message { margin: 16px 0 0; font-size: 13px; }
@@ -1393,7 +1408,7 @@ globalThis.WccShell = (() => {
     halve: { id: "halve", name: "Halve challenge", start: "11:00", meters: 68970, place: "Sea You, Wijk aan Zee", speedMin: 6 }
   };
   let currentApp, menu, timer, expandedMap, requestedSection = null, aboutTimer, aboutAnimation = null;
-  let teamPlan;
+  let teamPlan, sharePosition;
   const speedControls = [];
   const mapLayers = [];
   const raceDayStart = new Date("2026-12-12T00:00:00+01:00").getTime();
@@ -1555,6 +1570,85 @@ globalThis.WccShell = (() => {
       location.assign(url.href);
     }
   }
+  const publishedBase = "https://peter-hofstee.github.io/west-coast-challenge/";
+  // The short GPS link implies the supporter view; older wcc-gps links remain supported.
+  function sharedLocationUrl(position, at, courseId, base = location.href) {
+    const { latitude, longitude, accuracy } = position;
+    if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
+      !Number.isFinite(accuracy) || accuracy < 0 || !Number.isFinite(at)) throw new Error("Ongeldige GPS-positie.");
+    const root = /^https?:$/.test(new URL(base).protocol) ? base : publishedBase;
+    const url = new URL("supporter.html", root);
+    url.search = "?g=" + [Number(latitude.toFixed(5)), Number(longitude.toFixed(5)), Math.round(accuracy), Math.floor(at / 1000)].join(",");
+    if (courseId === "halve") url.search += "&wcc-course=halve";
+    return url.href;
+  }
+  function parseSharedLocation(value) {
+    const parts = String(value).split(",");
+    const [latitude, longitude, accuracy, seconds] = parts.map(part => part.trim() === "" ? NaN : Number(part));
+    if (parts.length !== 4 || !Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
+      !Number.isFinite(accuracy) || accuracy < 0 || !Number.isInteger(seconds) || seconds <= 0) throw new Error("De gedeelde locatie in de link is ongeldig.");
+    return { point: [latitude, longitude], accuracy, at: new Date(seconds * 1000) };
+  }
+  function shareLocation() {
+    if (Date.now() < raceDayStart) {
+      try {
+        const planner = globalThis.RoutePlanner;
+        const shown = currentApp === "wisselplanner" && document.getElementById("startup-screen").hidden ? sharePosition : null;
+        const route = shown?.route ?? courseRoute(planner.prepare(JSON.parse(document.getElementById("embedded-route").textContent)));
+        const start = teamPlan?.start ?? new Date(startTime());
+        const instant = shown?.instant ?? planner.initialPositionTime(start, now()).instant;
+        const point = shown?.point ?? planner.pointAt(route, planner.metersAtTime(route, start, instant, teamSpeed(10)));
+        const coords = { latitude: point[0], longitude: point[1], accuracy: 0 };
+        location.assign("https://wa.me/?text=" + encodeURIComponent(sharedLocationMessage(coords, instant.getTime(), route)));
+      } catch (error) { report("Locatie delen mislukt: " + error.message); }
+      return;
+    }
+    if (!navigator.geolocation) { report("GPS-locatie is niet beschikbaar in deze browser."); return; }
+    notify("Locatie bepalen…");
+    try {
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        try {
+          location.assign("https://wa.me/?text=" + encodeURIComponent(sharedLocationMessage(coords, Date.now())));
+        } catch (error) { report("Locatie delen mislukt: " + error.message); }
+      }, error => {
+        const reasons = { 1: "Toestemming voor locatie is geweigerd.", 2: "De GPS-positie is niet beschikbaar.", 3: "De GPS-aanvraag duurde te lang." };
+        report("Locatie ophalen mislukt: " + (reasons[error.code] || error.message || "onbekende fout."));
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    } catch (error) { report("GPS-aanvraag mislukt: " + error.message); }
+  }
+  function setSharePosition(route, point, instant) {
+    sharePosition = { route, point, instant };
+  }
+  function sharedLocationMessage(coords, at, sharedRoute = null) {
+    const link = sharedLocationUrl(coords, at, course().id);
+    const planner = globalThis.RoutePlanner;
+    const route = sharedRoute ?? courseRoute(planner.prepare(JSON.parse(document.getElementById("embedded-route").textContent)));
+    const places = JSON.parse(document.getElementById("embedded-places").textContent);
+    const point = [coords.latitude, coords.longitude];
+    const place = planner.nearestPlace(point, places);
+    const projected = planner.project(route, point);
+    const clock = instant => new Intl.DateTimeFormat("nl-NL", {
+      timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(new Date(instant));
+    const km = meters => (meters / 1000).toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
+    let update = "Om " + clock(at) + " zijn we " +
+      (place.meters <= 2000 ? "bij " : "in de buurt van ") + place.name + ".";
+    if (projected.gap <= Math.max(150, Math.min(500, coords.accuracy * 2))) {
+      const remaining = route.total - projected.meters;
+      const speed = teamSpeed(10);
+      const finish = at + remaining / (speed * 1000) * 3600000;
+      update += " We hebben " + km(projected.meters) + " afgelegd, nog " + km(remaining) +
+        " te gaan. Verwachte finishtijd: ~" + clock(finish) + ".";
+    } else {
+      const fromStart = planner.distance(route.points[0], point);
+      const toFinish = planner.distance(point, route.points.at(-1));
+      const finish = at + toFinish / (teamSpeed(10) * 1000) * 3600000;
+      update += " Vanaf de start: " + km(fromStart) + " hemelsbreed. Nog tot de finish: " +
+        km(toFinish) + " hemelsbreed. Verwachte finishtijd: ~" + clock(finish) + " (op basis van hemelsbrede afstand).";
+    }
+    return ["*Update West Coast Challenge*", update,
+      "Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:", link].join("\n");
+  }
   function openSection(section) {
     if (typeof section !== "string" || !/^[a-z-]+$/.test(section)) throw new Error("Onbekend knelpunt.");
     choose("strandadvies", section);
@@ -1621,7 +1715,8 @@ globalThis.WccShell = (() => {
   }
   function init(id, menuId, toggleId) {
     if (!apps[id]) throw new Error("Onbekend WCC-onderdeel.");
-    const courseParam = new URL(location.href).searchParams.get("wcc-course");
+    const incoming = new URL(location.href).searchParams;
+    const courseParam = incoming.get("wcc-course") ?? (incoming.has("g") ? "hele" : null);
     if (courseParam !== null) {
       if (courses[courseParam]) write(courseKey, courseParam);
       else report("Onbekende afstand; kies Hele of Halve.");
@@ -1657,7 +1752,7 @@ globalThis.WccShell = (() => {
     const emergency = document.createElement("div"); emergency.className = "wcc-emergency";
     emergency.innerHTML = '<strong>Nood op zee of strand</strong><span><a href="tel:112">Bel 112</a><a href="tel:09000111">Kustwacht 0900-0111</a></span><small>Vraag bij 112 naar de Kustwacht; die alarmeert de KNRM.</small>';
     const donate = document.createElement("a"); donate.className = "action-link wcc-donate";
-    donate.href = "https://www.samenvoorknrm.nl/project/west-coast-challenge-2026"; donate.target = "_blank"; donate.rel = "noopener noreferrer";
+    donate.href = "https://www.samenvoorknrm.nl/fundraisers/onverantwoord-fanatiek"; donate.target = "_blank"; donate.rel = "noopener noreferrer";
     donate.textContent = "Doneer aan de KNRM →";
     menu.querySelector(".dialog-header").after(emergency, nav, donate, notice);
     initSpeedHome();
@@ -1682,14 +1777,15 @@ globalThis.WccShell = (() => {
     for (const button of document.querySelectorAll("[data-wcc-course]")) {
       button.onclick = () => selectCourse(button.dataset.wccCourse);
     }
+    for (const button of document.querySelectorAll("[data-wcc-share-location]")) button.onclick = shareLocation;
     renderCourse();
-    const url = new URL(location.href), opened = url.searchParams.get("wcc-open") === "1";
+    const url = new URL(location.href), opened = url.searchParams.has("g") || url.searchParams.get("wcc-open") === "1";
     const layer = url.searchParams.get("wcc-layer");
     if (layer !== null) {
       if (["kaart", "luchtfoto"].includes(layer)) write(layerKey, layer);
       else report("Onbekende kaartlaag; kies Kaart of Luchtfoto.");
     }
-    const role = url.searchParams.get("wcc-role");
+    const role = url.searchParams.has("g") ? "supporter" : url.searchParams.get("wcc-role");
     if (role !== null) {
       if (["deelnemer", "supporter"].includes(role)) write(roleKey, role);
       else report("Onbekende rol; kies Strijders of Supporters.");
@@ -2187,10 +2283,10 @@ globalThis.WccShell = (() => {
   // Points: OSM station buildings, Sea You for Wijk aan Zee and the crossing at Seaport Marina for IJmuiden.
   const knrm = [
     { id: "knrm-hoek", name: "KNRM Hoek van Holland", role: "Start · botenhuis", point: [51.97742, 4.12626], note: "Start van de hele challenge om 04:30 bij het botenhuis, Stationsweg 25." },
-    { id: "knrm-noordwijk", name: "KNRM Noordwijk", role: "Verzorgingspost", point: [52.24943, 4.43574], note: "De clinic noemt hier een vaste KNRM-verzorgingspost." },
+    { id: "knrm-noordwijk", name: "KNRM Noordwijk", role: "Verzorgingspost", point: [52.24943, 4.43574], note: "Vaste KNRM-verzorgingspost." },
     { id: "knrm-ijmuiden", name: "KNRM IJmuiden", role: "Bootovertocht", point: [52.4625, 4.5635], section: "ijmuiden", note: "De KNRM zet lopers, fietsers en fietsen over bij Seaport Marina. Limiet na de overtocht: 12:30." },
-    { id: "knrm-wijk", name: "Wijk aan Zee · Sea You", role: "Verzorgingspost · start halve", point: [52.46899, 4.57221], note: "Vaste verzorgingspost volgens de clinic; de halve challenge start hier om 11:00." },
-    { id: "knrm-petten", name: "KNRM Petten", role: "Verzorgingspost", point: [52.77172, 4.65991], note: "Verzorgingspost volgens de clinic. Officiële uiterste doorkomst 16:30." },
+    { id: "knrm-wijk", name: "Wijk aan Zee · Sea You", role: "Verzorgingspost · start halve", point: [52.46899, 4.57221], note: "Vaste verzorgingspost; de halve challenge start hier om 11:00." },
+    { id: "knrm-petten", name: "KNRM Petten", role: "Verzorgingspost", point: [52.77172, 4.65991], note: "Verzorgingspost. Officiële uiterste doorkomst 16:30." },
     { id: "knrm-helder", name: "KNRM Den Helder", role: "Finish · botenhuis", point: [52.96312, 4.78025], section: "finish", note: "Finish bij het botenhuis achter de Texelboot; uiterlijk 20:00." }
   ];
   function knrmPosts(route) {
@@ -2216,6 +2312,13 @@ globalThis.WccShell = (() => {
       title: description, zIndexOffset: 500
     }).bindTooltip(post.name.replace(/^KNRM /, ""), { permanent: true, direction: "left", offset: [-25, 0], className: "wcc-knrm-label" });
   }
+  function addZoneBoundary(layer, point, color) {
+    const points = [[point[0], -180], [point[0], 180]];
+    const halo = getComputedStyle(document.documentElement).getPropertyValue("--cp-header-fg").trim();
+    const options = { opacity: 1, dashArray: "6 10", lineCap: "round", interactive: false };
+    L.polyline(points, { ...options, color: halo, weight: 9 }).addTo(layer);
+    L.polyline(points, { ...options, color, weight: 5 }).addTo(layer);
+  }
   function darkIcon(title = "Donker") {
     const icon = document.createElement("span");
     icon.className = "wcc-dark-icon"; icon.title = title;
@@ -2223,13 +2326,13 @@ globalThis.WccShell = (() => {
     icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>';
     return icon;
   }
-  return { init, home, now, course, courseStart, courseRoute, courseName, setCurrentApp, openSection, takeRequestedSection, addMapLayers, focusRoutePosition, teamSpeed, setTeamSpeed, speedText, updateTeamPlan, destination, positionMarker, arrivalText, routeUrl, darkIcon, knrmPosts, knrmIcon, knrmMarker };
+  return { init, home, now, course, courseStart, courseRoute, courseName, setCurrentApp, openSection, takeRequestedSection, sharedLocationUrl, parseSharedLocation, setSharePosition, addMapLayers, addZoneBoundary, focusRoutePosition, teamSpeed, setTeamSpeed, speedText, updateTeamPlan, destination, positionMarker, arrivalText, routeUrl, darkIcon, knrmPosts, knrmIcon, knrmMarker };
 })();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="wcc-version" content="86ded0c128c7">
+<meta name="wcc-version" content="adedcd56f52a">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -2248,6 +2351,10 @@ globalThis.WccShell = (() => {
         <p>Deze app is bedacht door Peter &amp; Lennart, zelf deelnemers aan de West Coast Challenge. We wilden onderweg snel weten waar het strand lastig wordt, waar we kunnen wisselen en waar we elkaar terugvinden.</p>
         <p>Voorbereiden helpt vooraf met knelpunten, hoogwater en opgangen. Onderweg toont tijdens de race de volgende wissel en opgang. Supporters zien waar het team ongeveer is.</p>
         <p>Alles werkt offline en zonder account. Dit is geen officiële WCC-app: controleer opgangen en regels altijd ter plaatse.</p>
+        <div class="wcc-about-actions">
+          <a href="https://www.westcoastchallenge.nl/" target="_blank" rel="noopener noreferrer">WCC-website →</a>
+          <a href="https://www.samenvoorknrm.nl/fundraisers/onverantwoord-fanatiek" target="_blank" rel="noopener noreferrer">Doneer aan ons team →</a>
+        </div>
       </dialog>
       <h1 class="startup-title">West Coast<br>Challenge</h1>
       <p class="startup-date">12 december 2026 · 04:30</p>
@@ -2258,7 +2365,10 @@ globalThis.WccShell = (() => {
       </div>
       <div class="start-choices">
         <button type="button" data-wcc-choice="strandadvies" data-wcc-only="deelnemer"><strong>Voorbereiden</strong><small>Knelpunten, hoogwater en opgangen per stuk</small></button>
-        <button type="button" data-wcc-choice="wisselplanner" data-wcc-only="deelnemer"><strong>Onderweg</strong><small>Volgende wissel, opgang en navigatie</small></button>
+        <div class="wcc-onroad-choices" data-wcc-only="deelnemer">
+          <button type="button" data-wcc-choice="wisselplanner"><strong>Onderweg</strong><small>Volgende wissel, opgang en navigatie</small></button>
+          <button class="wcc-share-location" type="button" data-wcc-share-location aria-label="Deel onze locatie via WhatsApp" title="Deel onze locatie via WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.5-4.8A9 9 0 1 1 21 11.5Z"/><path d="m8 7 2 3-1 1c1 2 2 3 4 4l1-1 3 1c0 2-1 3-3 2-4-1-7-4-8-7 0-2 0-3 2-3Z"/></svg></button>
+        </div>
         <button type="button" data-wcc-choice="supporter" data-wcc-only="supporter" hidden><strong>Waar zijn ze?</strong><small>Passages, tempo en verwachte finish</small></button>
         <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
       </div>
@@ -2281,14 +2391,9 @@ globalThis.WccShell = (() => {
         <p id="wcc-home-time-place" aria-live="polite"></p>
         <script id="wcc-route-stops" type="application/json">{"step":500,"total":129730,"stops":[[51.97705,4.12657,"Hoek van Holland"],[51.97815,4.12083,"Hoek van Holland"],[51.98022,4.11442,"Hoek van Holland"],[51.98171,4.10784,"Hoek van Holland"],[51.98323,4.10112,"Hoek van Holland"],[51.98595,4.09961,"Hoek van Holland"],[51.98846,4.10556,"Hoek van Holland"],[51.99144,4.11096,"Hoek van Holland"],[51.99468,4.11602,"Hoek van Holland"],[51.998,4.12095,"Vluchtenburg"],[52.00145,4.12563,"Vluchtenburg"],[52.00487,4.13037,"Vluchtenburg"],[52.00821,4.13526,"Vluchtenburg"],[52.01156,4.14014,"Vluchtenburg"],[52.01513,4.14457,"Vluchtenburg"],[52.01875,4.14891,"Ter Heijde"],[52.02237,4.15324,"Ter Heijde"],[52.02592,4.15772,"Ter Heijde"],[52.02943,4.16229,"Ter Heijde"],[52.03294,4.16685,"Ter Heijde"],[52.03635,4.17161,"Ter Heijde"],[52.03977,4.17637,"Ter Heijde"],[52.04318,4.18114,"Ter Heijde"],[52.04663,4.18581,"Ter Heijde"],[52.05009,4.19048,"Ter Heijde"],[52.05353,4.19519,"Ter Heijde"],[52.05692,4.19999,"Ter Heijde"],[52.0603,4.20483,"Poeldijk"],[52.06363,4.20973,"Poeldijk"],[52.06697,4.21464,"Poeldijk"],[52.07031,4.21954,"Poeldijk"],[52.07367,4.2244,"Scheveningen"],[52.07702,4.22927,"Scheveningen"],[52.08038,4.23413,"Scheveningen"],[52.08374,4.23899,"Scheveningen"],[52.08732,4.24344,"Scheveningen"],[52.0909,4.24785,"Scheveningen"],[52.09449,4.25227,"Scheveningen"],[52.09728,4.25686,"Scheveningen"],[52.09716,4.25928,"Scheveningen"],[52.09478,4.26205,"Scheveningen"],[52.09589,4.26662,"Scheveningen"],[52.09927,4.27143,"Scheveningen"],[52.10203,4.26775,"Scheveningen"],[52.1048,4.26489,"Scheveningen"],[52.10805,4.26995,"Scheveningen"],[52.11131,4.27499,"Scheveningen"],[52.11463,4.27992,"Scheveningen"],[52.11796,4.28485,"Scheveningen"],[52.12088,4.29042,"Scheveningen"],[52.12383,4.29594,"Scheveningen"],[52.12713,4.30091,"Scheveningen"],[52.13044,4.30587,"Scheveningen"],[52.13386,4.31063,"Kievietsduin"],[52.13732,4.3153,"Kievietsduin"],[52.14078,4.31997,"Kievietsduin"],[52.14434,4.32445,"Kievietsduin"],[52.14793,4.32886,"Kievietsduin"],[52.15154,4.33324,"Kievietsduin"],[52.15515,4.33761,"Kievietsduin"],[52.15876,4.34197,"Kievietsduin"],[52.16238,4.34633,"Rijksdorp"],[52.16599,4.35069,"Rijksdorp"],[52.16961,4.35505,"Rijksdorp"],[52.17323,4.3594,"Rijksdorp"],[52.17684,4.36376,"De Pan"],[52.18059,4.36782,"De Pan"],[52.18436,4.37182,"De Pan"],[52.18814,4.37578,"Katwijk aan Zee"],[52.19204,4.37944,"Katwijk aan Zee"],[52.19593,4.3831,"Katwijk aan Zee"],[52.19991,4.3865,"Katwijk aan Zee"],[52.20392,4.38985,"Katwijk aan Zee"],[52.20792,4.39321,"Katwijk aan Zee"],[52.2118,4.39687,"Katwijk aan Zee"],[52.21178,4.39993,"Katwijk aan Zee"],[52.21564,4.40104,"Katwijk aan Zee"],[52.21948,4.40487,"Katwijk aan Zee"],[52.22331,4.4087,"De Klei"],[52.22715,4.41253,"De Klei"],[52.23114,4.4159,"Noordwijk aan Zee"],[52.23519,4.41907,"Noordwijk aan Zee"],[52.23925,4.42224,"Noordwijk aan Zee"],[52.24327,4.42553,"Noordwijk aan Zee"],[52.24721,4.42905,"Noordwijk aan Zee"],[52.25116,4.43257,"Noordwijk aan Zee"],[52.25511,4.43609,"Noordwijk aan Zee"],[52.25903,4.43967,"Noordwijk aan Zee"],[52.26296,4.44326,"Noordwijk aan Zee"],[52.26688,4.44685,"Noordwijk aan Zee"],[52.27089,4.45017,"Noordwijkerhout"],[52.27493,4.4534,"Noordwijkerhout"],[52.27897,4.45663,"Noordwijkerhout"],[52.28302,4.4598,"Noordwijkerhout"],[52.28708,4.46297,"Noordwijkerhout"],[52.29114,4.46612,"Noordwijkerhout"],[52.29521,4.46926,"Ruigenhoek"],[52.29928,4.4724,"Ruigenhoek"],[52.30335,4.4755,"Ruigenhoek"],[52.30743,4.47859,"Ruigenhoek"],[52.31152,4.48167,"Ruigenhoek"],[52.31561,4.48472,"Ruigenhoek"],[52.3197,4.48777,"Ruigenhoek"],[52.32379,4.49083,"Ruigenhoek"],[52.32789,4.49386,"De Zilk"],[52.33203,4.49673,"De Zilk"],[52.33617,4.49959,"Zandvoort"],[52.34032,4.50242,"Zandvoort"],[52.34449,4.50516,"Zandvoort"],[52.34867,4.5079,"Zandvoort"],[52.35289,4.51044,"Zandvoort"],[52.35712,4.51294,"Zandvoort"],[52.36134,4.51546,"Zandvoort"],[52.36551,4.51824,"Zandvoort"],[52.36967,4.52101,"Zandvoort"],[52.37384,4.52377,"Zandvoort"],[52.37801,4.52652,"Zandvoort"],[52.38219,4.52926,"Zandvoort"],[52.38636,4.53201,"Zandvoort"],[52.39053,4.53475,"Bloemendaal aan Zee"],[52.39472,4.53745,"Bloemendaal aan Zee"],[52.39891,4.5401,"Bloemendaal aan Zee"],[52.4031,4.54276,"Bloemendaal aan Zee"],[52.40729,4.54548,"Bloemendaal aan Zee"],[52.41147,4.54819,"Bloemendaal aan Zee"],[52.41569,4.55074,"Bloemendaal aan Zee"],[52.41992,4.55321,"Bloemendaal aan Zee"],[52.42419,4.55551,"Bloemendaal aan Zee"],[52.42859,4.55702,"Bloemendaal aan Zee"],[52.43299,4.55853,"Bloemendaal aan Zee"],[52.43746,4.55931,"Bloemendaal aan Zee"],[52.44194,4.56001,"IJmuiden"],[52.44641,4.55978,"IJmuiden"],[52.45088,4.55898,"IJmuiden"],[52.45535,4.55819,"IJmuiden"],[52.45983,4.55807,"IJmuiden"],[52.46311,4.5627,"IJmuiden"],[52.46616,4.56812,"IJmuiden"],[52.46863,4.57189,"IJmuiden"],[52.46935,4.56733,"IJmuiden"],[52.47349,4.56963,"Wijk aan Zee"],[52.47745,4.5731,"Wijk aan Zee"],[52.48158,4.576,"Wijk aan Zee"],[52.48572,4.57889,"Wijk aan Zee"],[52.48986,4.58179,"Wijk aan Zee"],[52.49408,4.58425,"Wijk aan Zee"],[52.49844,4.58607,"Wijk aan Zee"],[52.5028,4.58789,"Wijk aan Zee"],[52.50716,4.5897,"Wijk aan Zee"],[52.51152,4.59152,"Wijk aan Zee"],[52.51587,4.59334,"Wijk aan Zee"],[52.52023,4.59515,"Heemskerkerduin"],[52.52464,4.5966,"Heemskerkerduin"],[52.52907,4.59784,"Castricum aan Zee"],[52.5335,4.59909,"Castricum aan Zee"],[52.53794,4.60033,"Castricum aan Zee"],[52.54237,4.60157,"Castricum aan Zee"],[52.5468,4.60282,"Castricum aan Zee"],[52.55123,4.60406,"Castricum aan Zee"],[52.55567,4.6053,"Castricum aan Zee"],[52.56011,4.60647,"Castricum aan Zee"],[52.56455,4.60757,"Castricum aan Zee"],[52.569,4.60867,"Castricum aan Zee"],[52.57345,4.60976,"Castricum aan Zee"],[52.57789,4.61086,"Castricum aan Zee"],[52.58234,4.61196,"Castricum aan Zee"],[52.58679,4.61305,"Egmond-Binnen"],[52.59123,4.61415,"Egmond-Binnen"],[52.59568,4.61525,"Egmond-Binnen"],[52.60015,4.61612,"Egmond aan Zee"],[52.60462,4.61694,"Egmond aan Zee"],[52.60908,4.61776,"Egmond aan Zee"],[52.61355,4.61858,"Egmond aan Zee"],[52.61802,4.61941,"Egmond aan Zee"],[52.62248,4.62034,"Egmond aan Zee"],[52.62694,4.62128,"Egmond aan Zee"],[52.6314,4.62223,"Egmond aan Zee"],[52.63586,4.62317,"Egmond aan Zee"],[52.64033,4.62398,"Egmond aan Zee"],[52.64481,4.62472,"Bergen aan Zee"],[52.64928,4.62546,"Bergen aan Zee"],[52.65375,4.6262,"Bergen aan Zee"],[52.65823,4.62694,"Bergen aan Zee"],[52.66268,4.62795,"Bergen aan Zee"],[52.66713,4.62907,"Bergen aan Zee"],[52.67157,4.63018,"Bergen aan Zee"],[52.67602,4.63129,"Bergen aan Zee"],[52.68046,4.6324,"Bergen aan Zee"],[52.68494,4.63317,"Bergen aan Zee"],[52.68941,4.63389,"Bergen aan Zee"],[52.69389,4.63461,"Hargen"],[52.69836,4.63533,"Camperduin"],[52.70284,4.63605,"Camperduin"],[52.70728,4.63722,"Camperduin"],[52.71172,4.63839,"Camperduin"],[52.71616,4.63957,"Camperduin"],[52.72065,4.63993,"Camperduin"],[52.72514,4.64011,"Camperduin"],[52.72964,4.64016,"Camperduin"],[52.73408,4.64112,"Camperduin"],[52.73851,4.64241,"Camperduin"],[52.74294,4.64369,"Leihoek"],[52.74737,4.64498,"Leihoek"],[52.7518,4.64626,"Leihoek"],[52.75623,4.64755,"Leihoek"],[52.76044,4.65016,"Leihoek"],[52.76464,4.65279,"Petten"],[52.76885,4.65543,"Petten"],[52.77305,4.65806,"Het Korfwater"],[52.77726,4.66069,"Het Korfwater"],[52.78146,4.66332,"Het Korfwater"],[52.7857,4.6658,"Het Korfwater"],[52.78995,4.66824,"Sint Maartenszee"],[52.7942,4.67068,"Sint Maartenszee"],[52.79844,4.67312,"Sint Maartenszee"],[52.80269,4.67556,"Sint Maartenszee"],[52.80694,4.67799,"Sint Maartenszee"],[52.81122,4.68022,"Sint Maartenszee"],[52.81562,4.6818,"Sint Maartenszee"],[52.82001,4.68338,"Callantsoog"],[52.82441,4.68496,"Callantsoog"],[52.8288,4.68654,"Callantsoog"],[52.83317,4.68828,"Callantsoog"],[52.83752,4.69015,"Callantsoog"],[52.84188,4.69201,"Callantsoog"],[52.84623,4.69388,"Callantsoog"],[52.85058,4.69574,"Callantsoog"],[52.85495,4.6975,"Abbestede"],[52.85933,4.69923,"Groote Keeten"],[52.8637,4.70096,"Groote Keeten"],[52.86807,4.70269,"Groote Keeten"],[52.87245,4.70443,"Groote Keeten"],[52.87682,4.70616,"Groote Keeten"],[52.8812,4.70789,"Groote Keeten"],[52.88557,4.70962,"Julianadorp"],[52.88994,4.71135,"Julianadorp"],[52.89442,4.71182,"Julianadorp"],[52.89891,4.71209,"Julianadorp"],[52.90341,4.71236,"Julianadorp"],[52.9079,4.71262,"Julianadorp"],[52.91239,4.71289,"Julianadorp"],[52.91689,4.71316,"Julianadorp"],[52.92138,4.71343,"Huisduinen"],[52.92588,4.71369,"Huisduinen"],[52.93035,4.71432,"Huisduinen"],[52.93481,4.71528,"Huisduinen"],[52.93927,4.71624,"Huisduinen"],[52.94373,4.7172,"Huisduinen"],[52.94816,4.71828,"Huisduinen"],[52.95212,4.72182,"Huisduinen"],[52.95608,4.72536,"Huisduinen"],[52.96004,4.7289,"Huisduinen"],[52.96266,4.73414,"Huisduinen"],[52.96353,4.74146,"Den Helder"],[52.96394,4.74886,"Den Helder"],[52.96365,4.75627,"Den Helder"],[52.96513,4.7633,"Den Helder"],[52.96515,4.77075,"Den Helder"],[52.96465,4.77656,"Den Helder"],[52.96168,4.77854,"Den Helder"],[52.96322,4.78068,"Den Helder"]]}</script>
       </section>
-      <div class="role-toggle wcc-course-toggle" role="group" aria-label="Afstand">
-        <button type="button" data-wcc-course="hele" aria-pressed="true">Hele · 130 km</button>
-        <button type="button" data-wcc-course="halve" aria-pressed="false">Halve · 61 km</button>
-      </div>
       <p id="wcc-message" role="status"></p>
     </div>
       <footer class="startup-footer">
-        <span>Meer info → <a href="https://www.westcoastchallenge.nl/" target="_blank" rel="noopener noreferrer">westcoastchallenge.nl</a> · <a href="https://www.samenvoorknrm.nl/project/west-coast-challenge-2026" target="_blank" rel="noopener noreferrer">Doneer</a></span>
         <span class="startup-emergency">Nood op zee of strand: <a href="tel:112">112</a> · Kustwacht <a href="tel:09000111">0900-0111</a></span>
         <span class="startup-copyright">© 2026 Peter Hofstee - fouten voorbehouden.</span>
       </footer>
@@ -2407,7 +2512,7 @@ globalThis.WccShell = (() => {
         <p class="planner-condition"><span id="beach-signal" role="img"></span><span id="beach-caption">Strandindicatie wordt geladen</span><span id="dark-key"></span></p>
         <p id="position-summary" class="muted" aria-live="polite">Routepunt wordt geladen</p>
         <p id="next-beach-section" class="muted"></p>
-        <button type="button" id="beach-details" hidden>Meer over dit knelpunt</button>
+        <button id="share-position" class="wcc-share-location" type="button" data-wcc-share-location aria-label="Deel onze locatie via WhatsApp" title="Deel onze locatie via WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.5-4.8A9 9 0 1 1 21 11.5Z"/><path d="m8 7 2 3-1 1c1 2 2 3 4 4l1-1 3 1c0 2-1 3-3 2-4-1-7-4-8-7 0-2 0-3 2-3Z"/></svg></button>
       </div>
       <div id="map"></div>
       <section class="upcoming-accesses" aria-labelledby="upcoming-title">
@@ -2896,8 +3001,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         return [
           { id: "zandmotor", title: "Ter Heijde / Zandmotor", kind: "fixed", from: 9500, to: 14500, place: "Ter Heijde - Kijkduin", source: "Officieel parcours + tips", reason: "Circa vijf kilometer mul zand waar fietsen vrijwel onmogelijk is, ongeacht het getij. De fietser gebruikt het fietspad; de loper volgt de aangegeven route langs de duinen.", advice: "Verlaat het strand voor de mulle strook en spreek een terugkeeropgang na de Zandmotor af. De GPX-km 9,5-14,5 zijn een geschatte afbakening, geen ingemeten zandgrens." },
           { id: "scheveningen", title: "Scheveningen / haven", kind: "passage", from: project([52.092,4.254]), to: project([52.107,4.27]), place: "Zuiderstrand - Houtrustweg - boulevard", source: "Officieel parcours", reason: "Havenhoofden blokkeren een doorgaande strandroute. Officieel: circa 200 m voor het havenhoofd strand af, via Houtrustweg om de haven, bij de boulevard weer op.", advice: "Dit is een parcoursomlegging voor beide deelnemers, geen vrije strandkeuze. Controleer de exacte afgang in de routebriefing." },
-          { id: "katwijk", title: "Katwijk / uitwatering", kind: "passage", from: project([52.202,4.392]), to: project([52.208,4.398]), place: "Katwijk, uitwatering / dam", source: "Officieel parcours + clinic", reason: "Waterpassage: de officiële beschrijving zegt aan de noordzijde onderlangs over de dam. De clinic waarschuwt: niet door het water.", advice: "Volg de dam en de officiële route; een onbekende geul is geen oversteek. De kaartzone is bij benadering." },
-          { id: "parnassia", title: "Parnassia - IJmuiden", kind: "conditional", from: project([52.425,4.545]), to: project([52.455,4.557]), place: "Parnassia - IJmuiderslag", source: "Clinic; officieel parcours noemt strand tot IJmuiden doorgaans probleemloos", reason: "De clinic noemt wisselend/zwaar zand en een mogelijke lange fietsomweg door de duinen. Geen bevestigd structureel onfietsbaar traject.", advice: "Alleen omrijden bij lokale aanleiding. Stem hereniging en bootlocatie af voordat de fietser het strand verlaat." },
+          { id: "katwijk", title: "Katwijk / uitwatering", kind: "passage", from: project([52.202,4.392]), to: project([52.208,4.398]), place: "Katwijk, uitwatering / dam", source: "Officieel parcours + clinic", reason: "Passeer de uitwatering aan de noordzijde onderlangs via de dam. Ga niet door het water.", advice: "Volg de dam en de aangegeven route; een onbekende geul is geen oversteek. De kaartzone is bij benadering." },
+          { id: "parnassia", title: "Parnassia - IJmuiden", kind: "conditional", from: project([52.425,4.545]), to: project([52.455,4.557]), place: "Parnassia - IJmuiderslag", source: "Clinic + officieel parcours", reason: "De zand- en fietscondities wisselen; zwaar zand kan een lange fietsomweg door de duinen nodig maken. Het traject is niet structureel onfietsbaar.", advice: "Alleen omrijden bij lokale aanleiding. Stem hereniging en bootlocatie af voordat de fietser het strand verlaat." },
           { id: "ijmuiden", title: "IJmuiden / KNRM-overtocht", kind: "passage", from: project([52.456,4.559]), to: project([52.47,4.568]), boat: true, place: "Paviljoen Noordzee - Seaport Marina - noordzijde", source: "Officieel parcours", reason: "Bij Paviljoen Noordzee strand af. Bij Seaport Marina worden lopers, fietsers en fietsen door de KNRM overgezet. Limiet na overtocht: 12:30.", advice: "Geen fietsroute over het water. A en B openen alleen kaartlocaties; volg de KNRM naar de daadwerkelijke aanlegplaats. Boot- en wachttijd zijn onbekend." },
           { id: "camperduin", title: "Camperduin / Hondsbossche Zeewering", kind: "fixed", from: project([52.715,4.637]), to: project([52.75,4.65]), place: "Camperduin - Hondsbossche kust", source: "Officieel parcours + tips; waterafvoer uit clinic", reason: "Mul zand waar fietsen vaak onbegonnen werk is, ongeacht het getij. Lagune en waterafvoer kunnen extra hindernissen vormen.", advice: "Kies vooraf een afgang zuidelijk van de strook en een terugkeer richting Petten. Volg toegestane fietspaden; de ingetekende zone is een schatting." },
           { id: "noord", title: "Petten - Julianadorp", kind: "conditional", from: project([52.765,4.66]), to: project([52.89,4.73]), place: "Petten - Callantsoog - Julianadorp", source: "Clinic; geen lokale getijvoorspelling", reason: "Mulle stukken, wind, vermoeidheid en mogelijk opkomend water later op de dag. Niet het hele traject is aantoonbaar slecht.", advice: "Controleer lokale waterstand, wind en strand. De brede oranje zone is een controletraject, geen advies om alles om te rijden. Maak bij beperkt bereik vooraf afspraken." },
@@ -3094,16 +3199,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const courseNotes = [
       { title: "Ter Heijde · Zandmotor", point: [52.036, 4.172], officialKm: 10, kind: "terrain", source: "officieel parcours en tips", note: "Volgens de officiële site circa 5 km mul strand waar fietsen vrijwel onmogelijk is, ongeacht het getij. Blijf op de aangegeven route; fietser kan het fietspad gebruiken." },
       { title: "Scheveningen · haven", point: [52.104, 4.265], officialKm: 32, kind: "navigation", source: "officieel parcours en clinic", note: "Officiële route: strand af circa 200 m vóór het havenhoofd, via Houtrustweg om de haven en bij de boulevard terug. Let op de verkeerde havenarm." },
-      { title: "Katwijk · uitwatering", point: [52.204, 4.395], officialKm: 40, kind: "navigation", source: "officieel parcours en clinic", note: "De transcriptie adviseert de uitwatering via de dam te passeren, niet door het water. Volg de definitieve route-instructie." },
-      { title: "Parnassia · richting IJmuiden", point: [52.425, 4.545], kind: "terrain", source: "clinic + officieel parcours", note: "De clinic noemt wisselende/zware fietscondities; de officiële routebeschrijving noemt het strand tot IJmuiden doorgaans probleemloos. Check de actuele omstandigheden." },
+      { title: "Katwijk · uitwatering", point: [52.204, 4.395], officialKm: 40, kind: "navigation", source: "officieel parcours en clinic", note: "Passeer de uitwatering aan de noordzijde onderlangs via de dam. Ga niet door het water. Volg de aangegeven route." },
+      { title: "Parnassia · richting IJmuiden", point: [52.425, 4.545], kind: "terrain", source: "clinic + officieel parcours", note: "De fietscondities wisselen en het zand kan zwaar zijn. Het strand tot IJmuiden is doorgaans begaanbaar; beoordeel de omstandigheden ter plaatse voordat je omrijdt." },
       { title: "IJmuiden · overtocht/Velsen-Noord", point: [52.46, 4.55], officialKm: 68, cutoff: "12:30", kind: "navigation", source: "officieel parcours en reglement", note: "Overtocht met de KNRM-reddingboot; na aankomst bij Velsen-Noord geldt de officiële limiet van 12:30. De overtocht kan bij een reddingsactie wijzigen of uitvallen." },
       { title: "Camperduin · Hondsbossche Zeewering", point: [52.72, 4.64], kind: "terrain", source: "officieel parcours en tips", note: "Mul zand waar fietsen vaak onbegonnen werk is, ongeacht het getij. Ook lagune en waterafvoer." },
-      { title: "Julianadorp · noordelijk strand", point: [52.89, 4.73], kind: "tide", source: "clinic", note: "De clinic noemt hier later op de dag kans op opkomend/hoogwater en zwaar zand. Dit is geen specifieke lokale getijvoorspelling." },
+      { title: "Julianadorp · noordelijk strand", point: [52.89, 4.73], kind: "tide", source: "clinic", note: "Houd later op de dag rekening met opkomend water en zwaar zand. Controleer de lokale waterstand en de begaanbaarheid van het strand." },
     ];
     const riskSegments = [
       { title: "Zandmotor · vaak nauwelijks fietsbaar", fromMeters: 9500, toMeters: 14500, source: "officieel", note: "Circa vijf kilometer mul strand, vrijwel onfietsbaar ongeacht het getij." },
       { title: "Camperduin/Hondsbossche Zeewering · mul zand", from: [52.715, 4.637], to: [52.75, 4.65], source: "officieel", note: "Fietsen is hier vaak onbegonnen werk, ongeacht het getij." },
-      { title: "Petten–Julianadorp · zacht zand en vloedrisico", from: [52.765, 4.66], to: [52.89, 4.73], source: "clinic", note: "De clinic noemt na Petten mulle stukken, wind, vermoeidheid en opnieuw opkomend water. Geen vaste voorspelling." }
+      { title: "Petten–Julianadorp · zacht zand en vloedrisico", from: [52.765, 4.66], to: [52.89, 4.73], source: "clinic", note: "Houd na Petten rekening met mulle stukken, wind, vermoeidheid en opkomend water. Controleer het strand ter plaatse en spreek af waar loper en fietser elkaar weer treffen." }
     ];
     let route, places, demoAccesses, allAccesses, projectedAccesses = [], beachSections = [], nearbyLayer, plan = [], overrides = {}, selected = 1, map, routeLayer, initialLayer, switchLayer, accessLayer, positionLayer, meetingLayer, insightLayer, hazards = { segments: [] }, positionMeters = null, positionSource = "tijdsschatting", positionMoment = null, ride = null, request, manual = false;
     const storageKey = () => "wcc-plan:" + JSON.stringify([route.name, route.points.length, route.points[0], route.points.at(-1), route.total]);
@@ -3406,6 +3511,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       const state = core.progress(route, plan, positionMeters);
       const nearest = core.nearestPlace(state.point, places);
+      WccShell.setSharePosition(route, state.point, positionMoment || WccShell.now());
       const expected = schedule ? passageTime(state.meters, schedule) : null;
       $("participant-title").textContent = nearest.name;
       $("position-summary").textContent = (positionSource === "GPS" ? "GPS · " : positionSource === "simulatie" ?
@@ -3451,8 +3557,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       $("other-accesses").replaceChildren();
       $("all-accesses").hidden = true;
       $("next-beach-section").textContent = "";
-      $("beach-details").hidden = true;
-      delete $("beach-details").dataset.section;
       if (positionMeters === null || !schedule) {
         $("beach-signal").className = "beach-unknown";
         $("beach-caption").textContent = "Geen strandindicatie";
@@ -3471,12 +3575,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       $("participant-title").title = $("participant-title").textContent;
       const next = beachSections.find(section => section.from > positionMeters && section.from <= positionMeters + 10000);
       if (next) $("next-beach-section").textContent = next.title + " · over " + km(next.from - positionMeters) + " km";
-      const detailSection = condition.section ?? next;
-      if (detailSection) {
-        $("beach-details").dataset.section = detailSection.id;
-        $("beach-details").textContent = condition.section ? "Meer over dit knelpunt" : "Meer over " + detailSection.title;
-        $("beach-details").hidden = false;
-      }
       const accesses = upcomingAccesses();
       const highlights = beach.accessHighlights(route, accesses, positionMeters);
       const shown = [...new Set([highlights.nearby, highlights.suggested].filter(Boolean))];
@@ -3548,12 +3646,24 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           .filter(meters => meters >= positionMeters && meters <= to).sort((a, b) => a - b);
         const theme = getComputedStyle(document.documentElement);
         const colors = { green: "--cp-success", red: "--cp-danger", orange: "--cp-warning", blue: "--cp-link", unknown: "--cp-text-muted" };
+        const markedBoundaries = new Map();
         for (let i = 1; i < boundaries.length; i++) {
           const from = boundaries[i - 1], end = boundaries[i];
           const color = beach.conditionAtPosition(beachSections, windows, (from + end) / 2).color;
+          const stroke = theme.getPropertyValue(colors[color]).trim();
           const points = [core.pointAt(route, from), ...route.points.filter((_, index) =>
             route.cumulative[index] > from && route.cumulative[index] < end), core.pointAt(route, end)];
-          L.polyline(points, { color: theme.getPropertyValue(colors[color]).trim(), weight: 7, opacity: .9, interactive: false }).addTo(nearbyLayer);
+          L.polyline(points, { color: stroke, weight: color === "green" ? 7 : 18, opacity: .9, interactive: false }).addTo(nearbyLayer);
+          if (color !== "green") {
+            for (const meters of [from, end]) {
+              const before = beach.conditionAtPosition(beachSections, windows, Math.max(0, meters - .01)).color;
+              const after = beach.conditionAtPosition(beachSections, windows, Math.min(route.total, meters + .01)).color;
+              if (before !== after || meters === 0 || meters === route.total) markedBoundaries.set(meters, stroke);
+            }
+          }
+        }
+        for (const [meters, stroke] of markedBoundaries) {
+          WccShell.addZoneBoundary(nearbyLayer, core.pointAt(route, meters), stroke);
         }
       }
     }
@@ -3959,10 +4069,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
     };
     $("estimate-position").onclick = () => estimatePosition();
-    $("beach-details").onclick = () => {
-      try { WccShell.openSection($("beach-details").dataset.section); }
-      catch (error) { status("Knelpunt openen mislukt: " + error.message, true); }
-    };
     $("random-position").onclick = chooseRandomPosition;
     $("simulation-info").onclick = () => { $("menu-dialog").close(); $("simulation-dialog").showModal(); };
     $("simulation-random").onclick = chooseRandomPosition;

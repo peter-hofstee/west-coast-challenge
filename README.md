@@ -26,13 +26,47 @@ Strijders zien **Voorbereiden** (knelpunten, hoogwater en opgangen per stuk;
 **Waar zijn ze?**.
 Een onderdeel openen verandert je rolkeuze niet. Bij wisselen tussen lokale
 HTML-bestanden wordt de rol via `wcc-role` overgedragen, bewaard en vervolgens
-uit de URL verwijderd, net als de kaartlaag. De website-URL, een **Doneer**-link
-(samenvoorknrm.nl, WCC 2026), de noodnummers en de copyrightregel staan onderaan
-de home; op kleine schermen kan de home scrollen.
+uit de URL verwijderd, net als de kaartlaag. De website-URL en donatielink staan
+als oranje knoppen onder het **(i)** bij **Over deze app**: **WCC-website** en
+**Doneer aan ons team**. Doneren gaat naar
+[Onverantwoord Fanatiek](https://www.samenvoorknrm.nl/fundraisers/onverantwoord-fanatiek),
+ook vanuit het menu. De noodnummers en copyrightregel blijven onderaan de home;
+op kleine schermen kan de home scrollen.
 Bovenaan het menu staat **Nood op zee of strand** met belknoppen **112** en
 **Kustwacht 0900-0111**: de KNRM heeft geen eigen publiek noodnummer en wordt via
 de Kustwacht gealarmeerd ([knrm.nl/alarmeren](https://www.knrm.nl/alarmeren)).
 Onder de onderdelen staat **Doneer aan de KNRM →**.
+Strijders hebben op de home naast **Onderweg** een WhatsApp-groene icoonknop
+(72 pixels breed, even hoog als Onderweg, zonder tekst). In Onderweg is de knop
+44 × 44 pixels en staat deze rechts van de
+positie-informatie boven de kaart en heet voor schermlezers **Deel onze locatie via WhatsApp**.
+Bij **Waar zijn ze?** staat **Deel mijn locatie via WhatsApp** in plaats van **Geef waarneming door**.
+De knoppen delen met een druk, zonder invoerformulier. Vóór wedstrijddag deelt Onderweg
+de getoonde **Onze positie** met het bijbehorende tijdstip; de home deelt het routepunt
+van de tijdbalk en teamsnelheid. Vanaf wedstrijddag haalt de app de huidige GPS-positie op
+en opent WhatsApp in hetzelfde tabblad, zonder pop-up of extra tabblad.
+Bij een GPS-fout blijft de app staan en wordt de fout gemeld.
+WhatsApp krijgt een compacte link naar `supporter.html` (`g=breedte,lengte,nauwkeurigheid,tijd`,
+bij lokaal openen naar de gepubliceerde site). Wie de link opent komt als Supporter in
+**Waar zijn ze?**; de positie wordt op de route gezet en met de tijd van het delen als
+waarneming **Gedeelde GPS-locatie** toegevoegd (eenmalig per tijdstip). Ligt de positie te ver
+van de route of voor de start, dan meldt de app dat en voegt niets toe.
+Eventuele locatietoestemming blijft nodig; de ontvanger kiezen en verzenden doe je in WhatsApp.
+Handmatig een waarneming toevoegen kan nog via **Waar ben ik?** > **Klopt dit niet? Geef waarneming door**.
+Oude links met `wcc-gps` blijven werken. De korte link opent direct de supporterkaart;
+rol, onderdeel en standaardafstand hoeven niet meer in de URL.
+Het compacte WhatsApp-tekstbericht begint met **Update West Coast Challenge**,
+gevolgd door het echte tijdstip, de dichtstbijzijnde plaats, afgelegde kilometers,
+resterende afstand en verwachte finish op basis van de ingestelde teamsnelheid
+(zonder stops). Daarna volgt **Kom je ons aanmoedigen? Zoek een ontmoetingsplek
+in de app:** met één korte link.
+De GPS-positie bepaalt de afstanden, niet de simulatieklok. Buiten de route deelt
+het bericht de hemelsbrede afstand vanaf de start naar het GPS-punt en van het
+GPS-punt naar de finish, expliciet als hemelsbreed (geen berekende looproute).
+Ook dan staat de verwachte finishtijd erbij, met de vermelding dat deze op de
+hemelsbrede afstand is gebaseerd. Het bericht bevat geen lege regels.
+Op de route wordt de finish geschat vanaf het echte deeltijdstip, ook voor de
+wedstrijddag. Er staan geen testmeldingen in het bericht en er wordt geen afbeelding meegestuurd.
 De hamburgerknop opent het menu in alle onderdelen. De **Home**-knop links opent
 de startpagina om van onderdeel te wisselen. Bewaarde plannen blijven behouden.
 
@@ -66,7 +100,8 @@ teamsnelheid. Alle onderdelen rekenen met dit tijdstip. Een gekozen tijd gaat me
 bij het wisselen van onderdeel, maar wordt niet bewaard: herladen of opnieuw
 openen begint altijd op de huidige tijd. Vanaf wedstrijddag verdwijnt de
 balk en telt de echte klok (en GPS gaat in Onderweg altijd voor).
-Onder op de home kies je **Hele · 130 km** (standaard) of **Halve · 61 km**. De
+De hele/halve-keuze is voorlopig van de home verwijderd. De standaard is de hele
+challenge; bestaande afstandskeuzes en afstandslinks blijven ondersteund. De
 halve challenge start om 11:00 bij strandpaviljoen Sea You op de Noordpier in
 Wijk aan Zee (route-km 69,0 van de hele; volgens de GPX nog circa 60,8 km, de
 organisatie noemt 62 km). Alle onderdelen knippen de route daar af en tellen
@@ -216,9 +251,15 @@ na de toestemmingsvraag bij het openen van **Waar ben ik?** of na een tik op
    Bij een bekend fietsverbod is het icoon uitgeschakeld.
    De kaart toont deze opgangen en het komende routevak; tik op een opgang om in
    te zoomen. Knelpunten en opganggegevens zijn dezelfde als in Voorbereiden.
-   **Meer over dit knelpunt** (of **Meer over** het eerstvolgende stuk binnen 10 km)
-   opent dat knelpunt direct in Voorbereiden via de eenmalige parameter `wcc-section`.
+   Uitgebreide knelpuntinformatie staat in Voorbereiden; Onderweg heeft geen
+   aparte **Meer over**-knop.
    Groen betekent **Strand vermoedelijk goed**, niet dat de opgangen bevestigd zijn.
+   Niet-groene routevakken zijn extra breed (18 pixels tegenover 7 pixels voor groen).
+   Aan echte kleurgrenzen staan dikke horizontale streeplijnen over de hele kaartbreedte,
+   met een lichte contrastrand. Ook Voorbereiden toont deze grenslijnen en bredere
+   knelpunten. Onderweg staan ze niet op de kunstmatige afkapgrens van de komende 10 km.
+   De risicokleuren blijven behouden. Route-instructies zijn direct geformuleerd;
+   bronvermelding staat los van de aanwijzing.
    Vast mul strand is rood, controletrajecten/hoogwatermarge oranje en
    parcoursomleggingen blauw. Zonder getijgegevens wordt geen groene indicatie gegeven.
    GPS, tijdsinstellingen en uitgebreide plekinformatie staan in het menu.
@@ -335,8 +376,8 @@ De video en het bestaande favicon zijn ingebouwd.
 Na kiezen toont de kop **WCC - Voorbereiden** en wordt de bediening beschikbaar.
 De naam van het geselecteerde knelpunt staat boven de kaart. Bij openen kiest
 Voorbereiden op basis van de huidige Nederlandse kloktijd en het teamtempo het
-knelpunt waarin je bent, of anders het eerstvolgende. Kom je via **Meer over dit
-knelpunt** uit Onderweg, dan opent precies dat knelpunt. Voor de wedstrijddag wordt
+knelpunt waarin je bent, of anders het eerstvolgende. Een link met de eenmalige
+parameter `wcc-section` opent precies dat knelpunt. Voor de wedstrijddag wordt
 die kloktijd gesimuleerd op de wedstrijddatum, net als in Onderweg.
 Een compacte regel toont tijd, routekilometer en **In dit knelpunt** of de
 afstand tot het volgende stuk. De kaart toont ook de geschatte positie; na de

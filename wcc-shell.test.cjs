@@ -23,7 +23,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     addEventListener(event, handler) { videoEvents[event] = handler; },
     play() { this.plays++; return Promise.resolve(); }
   };
-  const title = node(), toggle = node();
+  const title = node(), toggle = node(), shareButton = node("BUTTON");
   const homeSpeed = node("INPUT"), homeSpeedValue = node("OUTPUT"), homeFinish = node("P");
   const homeTimeSection = node("SECTION"), homeTime = { ...node("INPUT"), closest: () => homeTimeSection }, homeTimeValue = node("OUTPUT"), homeTimeNow = node("BUTTON");
   const session = new Map();
@@ -37,6 +37,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
   const elements = { "startup-screen": screen, "menu": menu, "toggle": toggle, "startup-countdown": countdown, "wcc-home-speed": homeSpeed, "wcc-home-speed-value": homeSpeedValue, "wcc-home-finish": homeFinish, "wcc-home-time": homeTime, "wcc-home-time-value": homeTimeValue, "wcc-home-time-now": homeTimeNow, "wcc-about": node("DIALOG"), "wcc-about-open": node("BUTTON") };
   menu.querySelector = () => node();
   const context = {
+    open() { assert.fail("Sharing must stay in the current tab"); },
     URL, Event, HTMLDialogElement: class {}, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
     navigator: { userAgent: "Test browser", platform: "", maxTouchPoints: 0 },
     matchMedia: () => ({ matches: false }),
@@ -64,6 +65,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
         return selector === "header h1" ? title : choices.find(button => selector.includes('"' + button.dataset.wccChoice + '"'));
       },
       querySelectorAll(selector) {
+        if (selector === "[data-wcc-share-location]") return [shareButton];
         if (selector === "[data-wcc-choice]") return choices;
         if (selector === "[data-wcc-only]") return choices;
         if (selector === "[data-wcc-role]") return roles;
@@ -73,8 +75,118 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
     }
   };
   runInNewContext(source, context);
-  return { shell: context.WccShell, context, storage, timers, intervals, main, screen, countdown, choices, roles, notices, node, control, mapControls, video, videoEvents, created, dispatched, windowEvents, documentEvents, toggle, homeSpeed, homeSpeedValue, homeFinish, homeTime, homeTimeSection, homeTimeValue, homeTimeNow, session, about: elements["wcc-about"], setNow(value) { now = value; } };
+  return { shell: context.WccShell, context, storage, timers, intervals, main, screen, countdown, choices, roles, notices, node, control, mapControls, video, videoEvents, created, dispatched, windowEvents, documentEvents, toggle, shareButton, homeSpeed, homeSpeedValue, homeFinish, homeTime, homeTimeSection, homeTimeValue, homeTimeNow, session, about: elements["wcc-about"], setNow(value) { now = value; } };
 }
+
+function sharingHarness(gap = 20, at = Date.UTC(2026, 11, 12, 9)) {
+  const h = harness({}, "file:///C:/wcc/supporter.html", at);
+  const getElement = h.context.document.getElementById;
+  h.context.document.getElementById = id => ["embedded-route", "embedded-places"].includes(id)
+    ? { textContent: "{}" } : getElement(id);
+  h.context.RoutePlanner = {
+    prepare: () => ({ total: 100000, points: [[51.9, 4.1], [53, 4.8]] }),
+    nearestPlace: () => ({ name: "Noordwijk", meters: 200 }),
+    project: () => ({ meters: 25000, gap }),
+    distance: (a, b) => {
+      if (a[0] === 51.9) {
+        assert.deepEqual(Array.from(b), [52.1, 5.2]);
+        return 60000;
+      }
+      assert.deepEqual(Array.from(a), [52.1, 5.2]);
+      assert.deepEqual(Array.from(b), [53, 4.8]);
+      return 110000;
+    }
+  };
+  return h;
+}
+
+test("one share click requests fresh GPS and opens WhatsApp with progress and a finish estimate", () => {
+  const h = sharingHarness();
+  let requests = 0;
+  h.context.navigator.geolocation = {
+    getCurrentPosition(success, failure, options) {
+      requests++;
+      assert.equal(options.maximumAge, 0);
+      success({ coords: { latitude: 52.1, longitude: 4.5, accuracy: 10 } });
+    }
+  };
+  h.shell.init("supporter", "menu", "toggle");
+  h.shell.setSharePosition({ total: 100000 }, [53, 4.8], new Date("2026-12-12T17:00:00Z"));
+  h.shareButton.onclick();
+  assert.equal(requests, 1);
+  const whatsapp = new URL(h.context.location.assigned);
+  assert.equal(whatsapp.origin, "https://wa.me");
+  const text = whatsapp.searchParams.get("text");
+  assert.ok(text.startsWith("*Update West Coast Challenge*\nOm 10:00 zijn we bij Noordwijk."));
+  assert.ok(text.includes("We hebben 25,0 km afgelegd, nog 75,0 km te gaan. Verwachte finishtijd: ~17:30."));
+  assert.equal(text.includes("\n\n"), false);
+  assert.ok(text.includes("Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:\n"));
+  assert.ok(text.slice(0, text.indexOf("https://")).length < 270);
+  const link = new URL(text.slice(text.indexOf("https://")));
+  assert.equal(link.searchParams.get("g"), "52.1,4.5,10,1797066000");
+  assert.equal((text.match(/https:\/\//g) || []).length, 1);
+});
+
+test("off-route GPS shares distances from the start and to the finish as straight-line distances", () => {
+  const h = sharingHarness(30000);
+  h.context.navigator.geolocation = {
+    getCurrentPosition(success) { success({ coords: { latitude: 52.1, longitude: 5.2, accuracy: 10 } }); }
+  };
+  h.shell.init("supporter", "menu", "toggle");
+  h.shareButton.onclick();
+  const text = new URL(h.context.location.assigned).searchParams.get("text");
+  assert.ok(text.includes("Vanaf de start: 60,0 km hemelsbreed. Nog tot de finish: 110,0 km hemelsbreed."));
+  assert.ok(text.includes("in de app:\nhttps://"));
+  assert.ok(!text.includes("afgelegd"));
+  assert.ok(text.includes("Verwachte finishtijd: ~21:00 (op basis van hemelsbrede afstand)."));
+  assert.equal(text.includes("\n\n"), false);
+  assert.ok(!text.includes("test"));
+});
+
+test("before race day Onderweg shares the displayed position and time without requesting GPS", () => {
+  const h = sharingHarness(20, Date.UTC(2026, 11, 2, 9));
+  h.context.navigator.geolocation = {
+    getCurrentPosition() { assert.fail("Before race day the displayed position must be shared"); }
+  };
+  h.shell.init("wisselplanner", "menu", "toggle");
+  h.screen.hidden = true;
+  h.shell.setSharePosition({ total: 100000 }, [52.1, 4.5], new Date("2026-12-12T13:00:00Z"));
+  h.shareButton.onclick();
+  const text = new URL(h.context.location.assigned).searchParams.get("text");
+  assert.ok(!text.includes("test"));
+  assert.ok(text.includes("Om 14:00"));
+  assert.ok(text.includes("Verwachte finishtijd: ~21:30."));
+  const link = new URL(text.slice(text.indexOf("https://")));
+  assert.equal(link.searchParams.get("g"), "52.1,4.5,0,1797080400");
+});
+
+test("before race day Home shares the time-slider route position instead of a cached Onderweg point", () => {
+  const h = sharingHarness(20, Date.UTC(2026, 11, 2, 9));
+  h.context.navigator.geolocation = { getCurrentPosition() { assert.fail("Home should share its planned route position"); } };
+  h.context.RoutePlanner.initialPositionTime = () => ({ instant: new Date("2026-12-12T09:00:00Z") });
+  h.context.RoutePlanner.metersAtTime = () => 25000;
+  h.context.RoutePlanner.pointAt = (route, meters) => {
+    assert.equal(meters, 25000);
+    return [52.1, 4.5];
+  };
+  h.shell.init("wisselplanner", "menu", "toggle");
+  h.shell.setSharePosition({ total: 100000 }, [53, 4.8], new Date("2026-12-12T17:00:00Z"));
+  h.shareButton.onclick();
+  const text = new URL(h.context.location.assigned).searchParams.get("text");
+  const link = new URL(text.slice(text.indexOf("https://")));
+  assert.equal(link.searchParams.get("g"), "52.1,4.5,0,1797066000");
+});
+
+test("sharing reports denied GPS permission without opening WhatsApp", () => {
+  const h = sharingHarness();
+  h.context.navigator.geolocation = {
+    getCurrentPosition(success, failure) { failure({ code: 1 }); }
+  };
+  h.shell.init("supporter", "menu", "toggle");
+  h.shareButton.onclick();
+  assert.equal(h.context.location.assigned, undefined);
+  assert.ok(h.notices.some(text => text.includes("Toestemming voor locatie is geweigerd")));
+});
 
 test("home videos continue in order and repeat the complete playlist", () => {
   const h = harness();
@@ -232,6 +344,38 @@ test("Onderweg opens a knelpunt in Voorbereiden once and strips it from the addr
   assert.equal(new URL(incoming.context.location.href).searchParams.has("wcc-section"), false);
   assert.equal(incoming.shell.takeRequestedSection(), "katwijk");
   assert.equal(incoming.shell.takeRequestedSection(), null);
+});
+
+test("a shared GPS link opens Waar zijn ze? for supporters and round-trips the position and time", () => {
+  const h = harness({}, "file:///C:/wcc/index.html");
+  const at = Date.UTC(2026, 11, 12, 9, 30, 15, 900);
+  const link = new URL(h.shell.sharedLocationUrl({ latitude: 52.123456, longitude: 4.5, accuracy: 12.4 }, at, "halve"));
+  assert.equal(link.origin + link.pathname, "https://peter-hofstee.github.io/west-coast-challenge/supporter.html");
+  assert.equal(link.searchParams.get("wcc-course"), "halve");
+  assert.ok(link.href.length < 135);
+  assert.ok(!link.href.includes("%2C"));
+  const incoming = harness({}, link.href);
+  incoming.shell.init("supporter", "menu", "toggle");
+  assert.equal(incoming.screen.hidden, true);
+  assert.equal(incoming.storage.get("wcc-role-v1"), "supporter");
+  assert.equal(incoming.shell.course().id, "halve");
+  const shared = h.shell.parseSharedLocation(link.searchParams.get("g"));
+  assert.deepEqual(Array.from(shared.point), [52.12346, 4.5]);
+  assert.equal(shared.accuracy, 12);
+  assert.equal(shared.at.toISOString(), "2026-12-12T09:30:15.000Z");
+  assert.throws(() => h.shell.parseSharedLocation("52,4,10"), /ongeldig/);
+  assert.throws(() => h.shell.parseSharedLocation("95,4,10,1"), /ongeldig/);
+  assert.throws(() => h.shell.sharedLocationUrl({ latitude: NaN, longitude: 4, accuracy: 5 }, at, "hele"), /Ongeldige/);
+});
+
+test("short full-course GPS links override an old half-course preference", () => {
+  const h = harness();
+  const link = h.shell.sharedLocationUrl({ latitude: 52.1, longitude: 4.5, accuracy: 10 }, Date.UTC(2026, 11, 12, 9), "hele");
+  assert.ok(link.length < 110);
+  const incoming = harness({ "wcc-course-v1": "halve" }, link);
+  incoming.shell.init("supporter", "menu", "toggle");
+  assert.equal(incoming.shell.course().id, "hele");
+  assert.equal(incoming.storage.get("wcc-role-v1"), "supporter");
 });
 
 test("Waar ben ik? opens the supporter locations view", () => {

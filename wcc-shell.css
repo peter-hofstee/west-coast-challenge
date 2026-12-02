@@ -7,6 +7,9 @@
   --cp-accent-fg: #0b1418;
   --cp-header-bg: #0b1418;
   --cp-header-fg: #eef1f0;
+  --cp-whatsapp: #25d366;
+  --cp-whatsapp-hover: #1fbd5a;
+  --cp-whatsapp-fg: #0b1418;
 }
 html[data-theme="dark"] {
   --cp-bg: #0b1418;
@@ -59,6 +62,10 @@ header h1 { margin-inline-end: auto; min-width: 0; }
 .wcc-about-open:hover, .wcc-about-open:focus-visible { opacity: 1; }
 .wcc-about { text-align: left; }
 .wcc-about p { margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
+.wcc-about-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.wcc-about-actions a { display: inline-flex; flex: 1 1 160px; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; box-sizing: border-box; background: var(--cp-accent); color: var(--cp-accent-fg); text-decoration: none; text-align: center; text-transform: uppercase; font: 400 16px/1.3 "Oswald", "Segoe UI", sans-serif; }
+.wcc-about-actions a:hover { background: var(--cp-accent-hover); }
+.wcc-about-actions a:focus-visible { outline: 2px solid var(--cp-text); outline-offset: 3px; }
 #startup-screen .startup-title { margin: 0; font: 400 clamp(32px, 10vw, 56px)/1.15 "Archivo Black", "Segoe UI", sans-serif; text-transform: uppercase; }
 .startup-date { margin: 12px 0 0; font: 400 16px/1.3 "Oswald", "Segoe UI", sans-serif; }
 .startup-countdown { margin: 4px 0 0; font: 600 14px/1.3 "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
@@ -71,6 +78,15 @@ header h1 { margin-inline-end: auto; min-width: 0; }
 .role-toggle [aria-pressed="true"] { background: var(--cp-accent); color: var(--cp-accent-fg); }
 .start-choices { display: grid; gap: 12px; margin-top: 16px; }
 .start-choices button { display: grid; gap: 4px; width: 100%; min-height: 72px; padding: 12px; background: var(--cp-surface); color: var(--cp-text); border: 1px solid var(--cp-border); text-transform: none; }
+.wcc-onroad-choices { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
+button.wcc-share-location, .start-choices button.wcc-share-location { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; padding: 8px; box-sizing: border-box; border: 1px solid var(--cp-whatsapp); border-radius: .625rem; background: var(--cp-whatsapp); color: var(--cp-whatsapp-fg); }
+button.wcc-share-location:hover { background: var(--cp-whatsapp-hover); border-color: var(--cp-whatsapp-hover); }
+.wcc-share-location svg { width: 22px; height: 22px; flex: none; }
+.start-choices .wcc-onroad-choices button.wcc-share-location { width: 72px; height: auto; min-height: 72px; }
+.wcc-onroad-choices .wcc-share-location svg { width: 30px; height: 30px; }
+.planner-heading:has(.wcc-share-location) { grid-template-columns: minmax(0, 1fr) auto 44px; }
+.planner-heading .wcc-share-location { grid-column: 3; grid-row: 1 / span 3; justify-self: end; }
+.planner-heading:has(.wcc-share-location) #position-summary, .planner-heading #next-beach-section { grid-column: 1 / 3; }
 .start-choices strong { font: 400 22px/1.2 "Oswald", "Segoe UI", sans-serif; }
 .start-choices small { font: 13px/1.5 "Segoe UI", sans-serif; color: var(--cp-text-muted); }
 #wcc-message { margin: 16px 0 0; font-size: 13px; }

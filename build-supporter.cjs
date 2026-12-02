@@ -37,7 +37,7 @@ const body = `${header}
       <h2 id="tracking-title">Waar zijn ze?</h2>
       <p id="tracking-basis" class="muted tracking-basis"></p>
       <div id="tracker-map"></div>
-      <button id="open-observation" class="observation-open primary" type="button">Geef waarneming door</button>
+      <button id="open-observation" data-wcc-share-location class="observation-open primary" type="button" title="Deel mijn GPS-locatie via WhatsApp">Deel mijn locatie via WhatsApp</button>
       <p id="tracking-summary" class="muted" aria-live="polite"></p>
       <ol id="observations" class="tracker-observations"></ol>
       <button id="reset-observations" class="tracker-reset" type="button" hidden>Reset waarnemingen</button>

@@ -50,6 +50,10 @@ const startupCopy = `<div class="startup-copy">
         <p>Deze app is bedacht door Peter &amp; Lennart, zelf deelnemers aan de West Coast Challenge. We wilden onderweg snel weten waar het strand lastig wordt, waar we kunnen wisselen en waar we elkaar terugvinden.</p>
         <p>Voorbereiden helpt vooraf met knelpunten, hoogwater en opgangen. Onderweg toont tijdens de race de volgende wissel en opgang. Supporters zien waar het team ongeveer is.</p>
         <p>Alles werkt offline en zonder account. Dit is geen officiële WCC-app: controleer opgangen en regels altijd ter plaatse.</p>
+        <div class="wcc-about-actions">
+          <a href="https://www.westcoastchallenge.nl/" target="_blank" rel="noopener noreferrer">WCC-website →</a>
+          <a href="https://www.samenvoorknrm.nl/fundraisers/onverantwoord-fanatiek" target="_blank" rel="noopener noreferrer">Doneer aan ons team →</a>
+        </div>
       </dialog>
       <h1 class="startup-title">West Coast<br>Challenge</h1>
       <p class="startup-date">12 december 2026 · 04:30</p>
@@ -60,7 +64,10 @@ const startupCopy = `<div class="startup-copy">
       </div>
       <div class="start-choices">
         <button type="button" data-wcc-choice="strandadvies" data-wcc-only="deelnemer"><strong>Voorbereiden</strong><small>Knelpunten, hoogwater en opgangen per stuk</small></button>
-        <button type="button" data-wcc-choice="wisselplanner" data-wcc-only="deelnemer"><strong>Onderweg</strong><small>Volgende wissel, opgang en navigatie</small></button>
+        <div class="wcc-onroad-choices" data-wcc-only="deelnemer">
+          <button type="button" data-wcc-choice="wisselplanner"><strong>Onderweg</strong><small>Volgende wissel, opgang en navigatie</small></button>
+          <button class="wcc-share-location" type="button" data-wcc-share-location aria-label="Deel onze locatie via WhatsApp" title="Deel onze locatie via WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.5-4.8A9 9 0 1 1 21 11.5Z"/><path d="m8 7 2 3-1 1c1 2 2 3 4 4l1-1 3 1c0 2-1 3-3 2-4-1-7-4-8-7 0-2 0-3 2-3Z"/></svg></button>
+        </div>
         <button type="button" data-wcc-choice="supporter" data-wcc-only="supporter" hidden><strong>Waar zijn ze?</strong><small>Passages, tempo en verwachte finish</small></button>
         <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
       </div>
@@ -83,14 +90,9 @@ const startupCopy = `<div class="startup-copy">
         <p id="wcc-home-time-place" aria-live="polite"></p>
         <script id="wcc-route-stops" type="application/json">${routeStops}</script>
       </section>
-      <div class="role-toggle wcc-course-toggle" role="group" aria-label="Afstand">
-        <button type="button" data-wcc-course="hele" aria-pressed="true">Hele · 130 km</button>
-        <button type="button" data-wcc-course="halve" aria-pressed="false">Halve · 61 km</button>
-      </div>
       <p id="wcc-message" role="status"></p>
     </div>
       <footer class="startup-footer">
-        <span>Meer info → <a href="https://www.westcoastchallenge.nl/" target="_blank" rel="noopener noreferrer">westcoastchallenge.nl</a> · <a href="https://www.samenvoorknrm.nl/project/west-coast-challenge-2026" target="_blank" rel="noopener noreferrer">Doneer</a></span>
         <span class="startup-emergency">Nood op zee of strand: <a href="tel:112">112</a> · Kustwacht <a href="tel:09000111">0900-0111</a></span>
         <span class="startup-copyright">© 2026 Peter Hofstee - fouten voorbehouden.</span>
       </footer>

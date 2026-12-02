@@ -528,6 +528,24 @@
       status("Waarneming toegevoegd.");
     } catch (error) { status("Waarneming niet opgeslagen: " + error.message, true); }
   }
+  function importSharedLocation() {
+    const url = new URL(location.href), value = url.searchParams.get("g") ?? url.searchParams.get("wcc-gps");
+    if (value === null) return null;
+    url.searchParams.delete("wcc-gps");
+    url.searchParams.delete("g");
+    history.replaceState(history.state, "", url.href);
+    try {
+      if (storageError) throw new Error("Opgeslagen waarnemingen zijn ongeldig.");
+      const shared = WccShell.parseSharedLocation(value);
+      const id = "gps-" + shared.at.getTime();
+      if (observations.some(item => item.id === id)) return ["Deze gedeelde locatie van " + clock(shared.at) + " staat al in de lijst.", false];
+      const projected = core.projectGps(route, shared.point, shared.accuracy);
+      saveObservations([...observations, {
+        id, name: "Gedeelde GPS-locatie", meters: projected.meters, point: projected.point, observedAt: shared.at.toISOString()
+      }]);
+      return ["Gedeelde locatie van " + clock(shared.at) + " toegevoegd als waarneming.", false];
+    } catch (error) { return ["Gedeelde locatie niet toegevoegd: " + error.message, true]; }
+  }
   function useGps() {
     const button = $("use-gps");
     if (!navigator.geolocation) { status("GPS-locatie is niet beschikbaar in deze browser.", true); return; }
@@ -659,6 +677,7 @@
     $("speed").value = String(WccShell.teamSpeed(Number($("speed").value)));
     try { loadObservations(); }
     catch (error) { storageError = error; observations = []; status("Waarnemingen niet geladen: " + error.message, true); }
+    const sharedNotice = importSharedLocation();
     $("observation-time").value = defaultObservationTime();
     $("save-observation").disabled = Boolean(storageError);
     $("use-location").onclick = useLocation; $("use-time").onclick = () => useTime();
@@ -709,7 +728,6 @@
     };
     $("use-gps").onclick = useGps;
     $("observation-form").onsubmit = saveObservation;
-    $("open-observation").onclick = openObservation;
     $("correct-location-observation").onclick = openObservation;
     $("reset-observations").onclick = resetObservations;
     $("show-tracking").onclick = () => setSupporterView("they");
@@ -739,6 +757,7 @@
     useTime(false);
     if (currentView === "me") requestLocationOnOpen();
     if (currentView === "me") requestAnimationFrame(() => { map.invalidateSize(); useTime(false); });
+    if (sharedNotice) status(...sharedNotice);
     window.setInterval(renderTracking, 60000);
     document.addEventListener("wcc-app-open", () => {
       trackerMap.invalidateSize(); renderTracking();

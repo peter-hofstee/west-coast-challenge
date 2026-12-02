@@ -13,7 +13,7 @@ globalThis.WccShell = (() => {
     halve: { id: "halve", name: "Halve challenge", start: "11:00", meters: 68970, place: "Sea You, Wijk aan Zee", speedMin: 6 }
   };
   let currentApp, menu, timer, expandedMap, requestedSection = null, aboutTimer, aboutAnimation = null;
-  let teamPlan;
+  let teamPlan, sharePosition;
   const speedControls = [];
   const mapLayers = [];
   const raceDayStart = new Date("2026-12-12T00:00:00+01:00").getTime();
@@ -175,6 +175,85 @@ globalThis.WccShell = (() => {
       location.assign(url.href);
     }
   }
+  const publishedBase = "https://peter-hofstee.github.io/west-coast-challenge/";
+  // The short GPS link implies the supporter view; older wcc-gps links remain supported.
+  function sharedLocationUrl(position, at, courseId, base = location.href) {
+    const { latitude, longitude, accuracy } = position;
+    if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
+      !Number.isFinite(accuracy) || accuracy < 0 || !Number.isFinite(at)) throw new Error("Ongeldige GPS-positie.");
+    const root = /^https?:$/.test(new URL(base).protocol) ? base : publishedBase;
+    const url = new URL("supporter.html", root);
+    url.search = "?g=" + [Number(latitude.toFixed(5)), Number(longitude.toFixed(5)), Math.round(accuracy), Math.floor(at / 1000)].join(",");
+    if (courseId === "halve") url.search += "&wcc-course=halve";
+    return url.href;
+  }
+  function parseSharedLocation(value) {
+    const parts = String(value).split(",");
+    const [latitude, longitude, accuracy, seconds] = parts.map(part => part.trim() === "" ? NaN : Number(part));
+    if (parts.length !== 4 || !Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
+      !Number.isFinite(accuracy) || accuracy < 0 || !Number.isInteger(seconds) || seconds <= 0) throw new Error("De gedeelde locatie in de link is ongeldig.");
+    return { point: [latitude, longitude], accuracy, at: new Date(seconds * 1000) };
+  }
+  function shareLocation() {
+    if (Date.now() < raceDayStart) {
+      try {
+        const planner = globalThis.RoutePlanner;
+        const shown = currentApp === "wisselplanner" && document.getElementById("startup-screen").hidden ? sharePosition : null;
+        const route = shown?.route ?? courseRoute(planner.prepare(JSON.parse(document.getElementById("embedded-route").textContent)));
+        const start = teamPlan?.start ?? new Date(startTime());
+        const instant = shown?.instant ?? planner.initialPositionTime(start, now()).instant;
+        const point = shown?.point ?? planner.pointAt(route, planner.metersAtTime(route, start, instant, teamSpeed(10)));
+        const coords = { latitude: point[0], longitude: point[1], accuracy: 0 };
+        location.assign("https://wa.me/?text=" + encodeURIComponent(sharedLocationMessage(coords, instant.getTime(), route)));
+      } catch (error) { report("Locatie delen mislukt: " + error.message); }
+      return;
+    }
+    if (!navigator.geolocation) { report("GPS-locatie is niet beschikbaar in deze browser."); return; }
+    notify("Locatie bepalen…");
+    try {
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        try {
+          location.assign("https://wa.me/?text=" + encodeURIComponent(sharedLocationMessage(coords, Date.now())));
+        } catch (error) { report("Locatie delen mislukt: " + error.message); }
+      }, error => {
+        const reasons = { 1: "Toestemming voor locatie is geweigerd.", 2: "De GPS-positie is niet beschikbaar.", 3: "De GPS-aanvraag duurde te lang." };
+        report("Locatie ophalen mislukt: " + (reasons[error.code] || error.message || "onbekende fout."));
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    } catch (error) { report("GPS-aanvraag mislukt: " + error.message); }
+  }
+  function setSharePosition(route, point, instant) {
+    sharePosition = { route, point, instant };
+  }
+  function sharedLocationMessage(coords, at, sharedRoute = null) {
+    const link = sharedLocationUrl(coords, at, course().id);
+    const planner = globalThis.RoutePlanner;
+    const route = sharedRoute ?? courseRoute(planner.prepare(JSON.parse(document.getElementById("embedded-route").textContent)));
+    const places = JSON.parse(document.getElementById("embedded-places").textContent);
+    const point = [coords.latitude, coords.longitude];
+    const place = planner.nearestPlace(point, places);
+    const projected = planner.project(route, point);
+    const clock = instant => new Intl.DateTimeFormat("nl-NL", {
+      timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(new Date(instant));
+    const km = meters => (meters / 1000).toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
+    let update = "Om " + clock(at) + " zijn we " +
+      (place.meters <= 2000 ? "bij " : "in de buurt van ") + place.name + ".";
+    if (projected.gap <= Math.max(150, Math.min(500, coords.accuracy * 2))) {
+      const remaining = route.total - projected.meters;
+      const speed = teamSpeed(10);
+      const finish = at + remaining / (speed * 1000) * 3600000;
+      update += " We hebben " + km(projected.meters) + " afgelegd, nog " + km(remaining) +
+        " te gaan. Verwachte finishtijd: ~" + clock(finish) + ".";
+    } else {
+      const fromStart = planner.distance(route.points[0], point);
+      const toFinish = planner.distance(point, route.points.at(-1));
+      const finish = at + toFinish / (teamSpeed(10) * 1000) * 3600000;
+      update += " Vanaf de start: " + km(fromStart) + " hemelsbreed. Nog tot de finish: " +
+        km(toFinish) + " hemelsbreed. Verwachte finishtijd: ~" + clock(finish) + " (op basis van hemelsbrede afstand).";
+    }
+    return ["*Update West Coast Challenge*", update,
+      "Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:", link].join("\n");
+  }
   function openSection(section) {
     if (typeof section !== "string" || !/^[a-z-]+$/.test(section)) throw new Error("Onbekend knelpunt.");
     choose("strandadvies", section);
@@ -241,7 +320,8 @@ globalThis.WccShell = (() => {
   }
   function init(id, menuId, toggleId) {
     if (!apps[id]) throw new Error("Onbekend WCC-onderdeel.");
-    const courseParam = new URL(location.href).searchParams.get("wcc-course");
+    const incoming = new URL(location.href).searchParams;
+    const courseParam = incoming.get("wcc-course") ?? (incoming.has("g") ? "hele" : null);
     if (courseParam !== null) {
       if (courses[courseParam]) write(courseKey, courseParam);
       else report("Onbekende afstand; kies Hele of Halve.");
@@ -277,7 +357,7 @@ globalThis.WccShell = (() => {
     const emergency = document.createElement("div"); emergency.className = "wcc-emergency";
     emergency.innerHTML = '<strong>Nood op zee of strand</strong><span><a href="tel:112">Bel 112</a><a href="tel:09000111">Kustwacht 0900-0111</a></span><small>Vraag bij 112 naar de Kustwacht; die alarmeert de KNRM.</small>';
     const donate = document.createElement("a"); donate.className = "action-link wcc-donate";
-    donate.href = "https://www.samenvoorknrm.nl/project/west-coast-challenge-2026"; donate.target = "_blank"; donate.rel = "noopener noreferrer";
+    donate.href = "https://www.samenvoorknrm.nl/fundraisers/onverantwoord-fanatiek"; donate.target = "_blank"; donate.rel = "noopener noreferrer";
     donate.textContent = "Doneer aan de KNRM →";
     menu.querySelector(".dialog-header").after(emergency, nav, donate, notice);
     initSpeedHome();
@@ -302,14 +382,15 @@ globalThis.WccShell = (() => {
     for (const button of document.querySelectorAll("[data-wcc-course]")) {
       button.onclick = () => selectCourse(button.dataset.wccCourse);
     }
+    for (const button of document.querySelectorAll("[data-wcc-share-location]")) button.onclick = shareLocation;
     renderCourse();
-    const url = new URL(location.href), opened = url.searchParams.get("wcc-open") === "1";
+    const url = new URL(location.href), opened = url.searchParams.has("g") || url.searchParams.get("wcc-open") === "1";
     const layer = url.searchParams.get("wcc-layer");
     if (layer !== null) {
       if (["kaart", "luchtfoto"].includes(layer)) write(layerKey, layer);
       else report("Onbekende kaartlaag; kies Kaart of Luchtfoto.");
     }
-    const role = url.searchParams.get("wcc-role");
+    const role = url.searchParams.has("g") ? "supporter" : url.searchParams.get("wcc-role");
     if (role !== null) {
       if (["deelnemer", "supporter"].includes(role)) write(roleKey, role);
       else report("Onbekende rol; kies Strijders of Supporters.");
@@ -807,10 +888,10 @@ globalThis.WccShell = (() => {
   // Points: OSM station buildings, Sea You for Wijk aan Zee and the crossing at Seaport Marina for IJmuiden.
   const knrm = [
     { id: "knrm-hoek", name: "KNRM Hoek van Holland", role: "Start · botenhuis", point: [51.97742, 4.12626], note: "Start van de hele challenge om 04:30 bij het botenhuis, Stationsweg 25." },
-    { id: "knrm-noordwijk", name: "KNRM Noordwijk", role: "Verzorgingspost", point: [52.24943, 4.43574], note: "De clinic noemt hier een vaste KNRM-verzorgingspost." },
+    { id: "knrm-noordwijk", name: "KNRM Noordwijk", role: "Verzorgingspost", point: [52.24943, 4.43574], note: "Vaste KNRM-verzorgingspost." },
     { id: "knrm-ijmuiden", name: "KNRM IJmuiden", role: "Bootovertocht", point: [52.4625, 4.5635], section: "ijmuiden", note: "De KNRM zet lopers, fietsers en fietsen over bij Seaport Marina. Limiet na de overtocht: 12:30." },
-    { id: "knrm-wijk", name: "Wijk aan Zee · Sea You", role: "Verzorgingspost · start halve", point: [52.46899, 4.57221], note: "Vaste verzorgingspost volgens de clinic; de halve challenge start hier om 11:00." },
-    { id: "knrm-petten", name: "KNRM Petten", role: "Verzorgingspost", point: [52.77172, 4.65991], note: "Verzorgingspost volgens de clinic. Officiële uiterste doorkomst 16:30." },
+    { id: "knrm-wijk", name: "Wijk aan Zee · Sea You", role: "Verzorgingspost · start halve", point: [52.46899, 4.57221], note: "Vaste verzorgingspost; de halve challenge start hier om 11:00." },
+    { id: "knrm-petten", name: "KNRM Petten", role: "Verzorgingspost", point: [52.77172, 4.65991], note: "Verzorgingspost. Officiële uiterste doorkomst 16:30." },
     { id: "knrm-helder", name: "KNRM Den Helder", role: "Finish · botenhuis", point: [52.96312, 4.78025], section: "finish", note: "Finish bij het botenhuis achter de Texelboot; uiterlijk 20:00." }
   ];
   function knrmPosts(route) {
@@ -836,6 +917,13 @@ globalThis.WccShell = (() => {
       title: description, zIndexOffset: 500
     }).bindTooltip(post.name.replace(/^KNRM /, ""), { permanent: true, direction: "left", offset: [-25, 0], className: "wcc-knrm-label" });
   }
+  function addZoneBoundary(layer, point, color) {
+    const points = [[point[0], -180], [point[0], 180]];
+    const halo = getComputedStyle(document.documentElement).getPropertyValue("--cp-header-fg").trim();
+    const options = { opacity: 1, dashArray: "6 10", lineCap: "round", interactive: false };
+    L.polyline(points, { ...options, color: halo, weight: 9 }).addTo(layer);
+    L.polyline(points, { ...options, color, weight: 5 }).addTo(layer);
+  }
   function darkIcon(title = "Donker") {
     const icon = document.createElement("span");
     icon.className = "wcc-dark-icon"; icon.title = title;
@@ -843,5 +931,5 @@ globalThis.WccShell = (() => {
     icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>';
     return icon;
   }
-  return { init, home, now, course, courseStart, courseRoute, courseName, setCurrentApp, openSection, takeRequestedSection, addMapLayers, focusRoutePosition, teamSpeed, setTeamSpeed, speedText, updateTeamPlan, destination, positionMarker, arrivalText, routeUrl, darkIcon, knrmPosts, knrmIcon, knrmMarker };
+  return { init, home, now, course, courseStart, courseRoute, courseName, setCurrentApp, openSection, takeRequestedSection, sharedLocationUrl, parseSharedLocation, setSharePosition, addMapLayers, addZoneBoundary, focusRoutePosition, teamSpeed, setTeamSpeed, speedText, updateTeamPlan, destination, positionMarker, arrivalText, routeUrl, darkIcon, knrmPosts, knrmIcon, knrmMarker };
 })();

@@ -12,9 +12,9 @@
   const colors = { P: "#1565c0", H: "#f2620d", T: "#2e7d32", A: "#7b1fa2" };
   const active = new Set(["P"]);
   let map, markerLayer, predictionLayer, trackerPredictionLayer, hereMarker, herePosition, herePlaceName = null;
-  let segmentIndex = 0, trackerMap, trackerLayer, selectedLayer;
+  let segmentIndex = 0, trackerMap, trackerLayer;
   let latestMetrics = [], forecastMinutes = 30, focusTarget = "team", selectedFacilityPlace = null;
-  let observations = [], selectedPlace = null, storageError = null;
+  let observations = [], storageError = null;
   let currentView = "they", latestPrediction = null, locationRequested = false;
   const km = meters => (meters / 1000).toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
   const clock = date => new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
@@ -24,10 +24,6 @@
   }
   function status(message, error = false) {
     $("status").textContent = message; $("status").classList.toggle("error", error);
-    if ($("observation-dialog").open) {
-      $("observation-status").textContent = message;
-      $("observation-status").classList.toggle("error", error);
-    }
   }
   function setTrackingTitle(placeName) {
     const title = placeName ? "Waar zijn ze? ~Bij " + placeName + "?" : "Waar zijn ze?";
@@ -156,16 +152,6 @@
       map.fitBounds(L.latLngBounds(points), { padding: [24, 24], animate: false });
     }
   }
-  function eventInputValue(instant) {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-    }).formatToParts(instant).filter(part => part.type !== "literal").map(part => [part.type, part.value]));
-    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
-  }
-  function defaultObservationTime() {
-    return eventInputValue(WccShell.now()).split("T")[1];
-  }
   function routePlace(place) {
     const meters = place.projection.meters;
     return {
@@ -278,52 +264,6 @@
     }
     status("Kaart bijgewerkt.");
   }
-  function selectPlace(place) {
-    selectedPlace = place;
-    selectedLayer.clearLayers();
-    const details = place.name + " · " + km(place.meters) + " · " + Math.round(place.gap) + " m van de route";
-    const marker = L.circleMarker(place.point, {
-      radius: 10, color: "#fff", weight: 3, fillColor: "#f2620d", fillOpacity: 1
-    }).bindPopup(element("span", details)).addTo(selectedLayer);
-    trackerMap.setView(place.point, Math.max(trackerMap.getZoom(), 15));
-    marker.openPopup();
-    $("place-query").value = place.name;
-    $("place-results").replaceChildren();
-    $("selected-place").textContent = details;
-    $("save-observation").disabled = Boolean(storageError);
-  }
-  function searchPlaces(query) {
-    const results = sup.searchPlaces(route, places, query, core.project, 15000, 8);
-    const list = $("place-results"); list.replaceChildren();
-    if (!results.length) {
-      list.append(element("li", "Geen plaats met die naam dicht genoeg bij de route gevonden.", "muted"));
-      return;
-    }
-    for (const result of results) {
-      const place = routePlace(result);
-      const item = element("li");
-      const button = element("button", place.name + " · route " + km(place.meters) +
-        " · " + (place.gap < 1000 ? Math.round(place.gap) + " m" : km(place.gap)) + " van de route");
-      button.type = "button"; button.onclick = () => selectPlace(place);
-      item.append(button); list.append(item);
-    }
-  }
-  function clearEditor() {
-    selectedPlace = null;
-    if (selectedLayer) selectedLayer.clearLayers();
-    $("place-query").value = "";
-    $("place-results").replaceChildren();
-    $("selected-place").textContent = "";
-    $("observation-time").value = defaultObservationTime();
-    $("save-observation").disabled = Boolean(storageError);
-    $("observation-status").textContent = "";
-  }
-  function openObservation() {
-    $("location-options-dialog").close();
-    clearEditor();
-    $("observation-dialog").showModal();
-    $("observation-time").focus();
-  }
   function formatSpeed(speed) {
     if (!(speed > 0) || !Number.isFinite(speed)) return speed.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " km/u";
     return WccShell.speedText(speed);
@@ -424,7 +364,6 @@
     if (storageError) {
       latestMetrics = [];
       $("tracking-summary").textContent = "Waarnemingen konden niet worden gelezen: " + storageError.message;
-      $("save-observation").disabled = true;
       return;
     }
     let metrics;
@@ -502,31 +441,9 @@
       localStorage.removeItem(observationsKey);
       observations = [];
       storageError = null;
-      clearEditor();
-      $("observation-dialog").close();
       renderTracking();
       status("Waarnemingen gewist.");
     } catch (error) { status("Waarnemingen wissen mislukt: " + error.message, true); }
-  }
-  function saveObservation(event) {
-    event.preventDefault();
-    if (!selectedPlace) { status("Zoek en selecteer eerst een plaats.", true); return; }
-    try {
-      const observedAt = core.eventStart($("date").value, $("observation-time").value).toISOString();
-      const observation = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
-        name: selectedPlace.name, meters: selectedPlace.meters, point: selectedPlace.point, observedAt
-      };
-      saveObservations([...observations, observation]);
-      clearEditor();
-      renderTracking();
-      syncTeamSpeedToObservations();
-      if (currentView === "me") {
-        if (focusTarget === "team") useTime(false);
-        $("observation-dialog").close();
-      } else focusTrackerPosition();
-      status("Waarneming toegevoegd.");
-    } catch (error) { status("Waarneming niet opgeslagen: " + error.message, true); }
   }
   function importSharedLocation() {
     const url = new URL(location.href), value = url.searchParams.get("g") ?? url.searchParams.get("wcc-gps");
@@ -545,45 +462,6 @@
       }]);
       return ["Gedeelde locatie van " + clock(shared.at) + " toegevoegd als waarneming.", false];
     } catch (error) { return ["Gedeelde locatie niet toegevoegd: " + error.message, true]; }
-  }
-  function useGps() {
-    const button = $("use-gps");
-    if (!navigator.geolocation) { status("GPS-locatie is niet beschikbaar in deze browser.", true); return; }
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
-    const resetButton = () => {
-      button.disabled = false;
-      button.removeAttribute("aria-busy");
-    };
-    try {
-      navigator.geolocation.getCurrentPosition(({ coords }) => {
-        resetButton();
-        try {
-          const projected = core.projectGps(route, [coords.latitude, coords.longitude], coords.accuracy);
-          selectPlace({
-            name: "Eigen GPS-locatie",
-            meters: projected.meters,
-            point: projected.point,
-            gap: projected.gap
-          });
-          $("selected-place").textContent = "Eigen GPS-locatie · route " + km(projected.meters) +
-            " · GPS circa " + Math.round(projected.gap) + " m van de route (nauwkeurigheid ±" +
-            Math.round(coords.accuracy) + " m).";
-          status("GPS-punt staat op de route. Stel de waarnemingstijd in en sla op.");
-        } catch (error) { status("GPS-waarneming niet bruikbaar: " + error.message, true); }
-      }, error => {
-        resetButton();
-        const reasons = {
-          1: "Toestemming voor locatie is geweigerd.",
-          2: "De GPS-positie is niet beschikbaar.",
-          3: "De GPS-aanvraag duurde te lang."
-        };
-        status("GPS-locatie ophalen mislukt: " + (reasons[error.code] || error.message || "onbekende fout."), true);
-      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-    } catch (error) {
-      resetButton();
-      status("GPS-aanvraag mislukt: " + error.message, true);
-    }
   }
   function chooseSegment(meters, note) {
     segmentIndex = sup.segmentIndexAt(segments, meters);
@@ -678,8 +556,6 @@
     try { loadObservations(); }
     catch (error) { storageError = error; observations = []; status("Waarnemingen niet geladen: " + error.message, true); }
     const sharedNotice = importSharedLocation();
-    $("observation-time").value = defaultObservationTime();
-    $("save-observation").disabled = Boolean(storageError);
     $("use-location").onclick = useLocation; $("use-time").onclick = () => useTime();
     $("open-location-options").onclick = openLocationOptions;
     $("location-options-form").onsubmit = applyLocationOptions;
@@ -712,23 +588,6 @@
       $("speed").onchange();
       if (currentView === "they") focusTrackerPosition();
     });
-    $("place-search-form").onsubmit = event => {
-      event.preventDefault();
-      selectedPlace = null;
-      selectedLayer.clearLayers();
-      $("save-observation").disabled = true;
-      $("selected-place").textContent = "";
-      searchPlaces($("place-query").value);
-    };
-    $("place-query").oninput = () => {
-      selectedPlace = null;
-      selectedLayer.clearLayers();
-      $("save-observation").disabled = true;
-      $("selected-place").textContent = "";
-    };
-    $("use-gps").onclick = useGps;
-    $("observation-form").onsubmit = saveObservation;
-    $("correct-location-observation").onclick = openObservation;
     $("reset-observations").onclick = resetObservations;
     $("show-tracking").onclick = () => setSupporterView("they");
     $("show-location").onclick = () => setSupporterView("me");
@@ -738,7 +597,6 @@
     for (const post of WccShell.knrmPosts(route)) WccShell.knrmMarker(post).addTo(trackerMap);
     trackerLayer = L.layerGroup().addTo(trackerMap);
     trackerPredictionLayer = L.layerGroup().addTo(trackerMap);
-    selectedLayer = L.layerGroup().addTo(trackerMap);
     try {
       const meters = expectedTeamMeters();
       WccShell.focusRoutePosition(trackerMap, route, meters);
@@ -767,7 +625,6 @@
     document.addEventListener("wcc-observations-change", () => {
       observations = [];
       storageError = null;
-      clearEditor();
       renderTracking();
       if (currentView === "me") useTime(false);
       else focusTrackerPosition();

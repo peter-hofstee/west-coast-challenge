@@ -6,7 +6,7 @@ globalThis.WccShell = (() => {
     supporter: { name: "Waar zijn ze?", file: "supporter.html", role: "supporter", view: "they" },
     "supporter-location": { name: "Waar ben ik?", file: "supporter.html", role: "supporter", view: "me" }
   };
-  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v3", speedKey = "wcc-team-speed-v1", aboutKey = "wcc-about-seen-v1", courseKey = "wcc-course-v1", keptObservationsKey = "wcc-observations-kept";
+  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v4", speedKey = "wcc-team-speed-v1", aboutKey = "wcc-about-seen-v1", courseKey = "wcc-course-v1", keptObservationsKey = "wcc-observations-kept";
   // Official parcours: the half challenge starts 11:00 at Sea You (Noordpier, Velsen-Noord), projected on route-km 68,97.
   const courses = {
     hele: { id: "hele", name: "Hele challenge", start: "04:30", meters: 0, place: "KNRM Hoek van Holland", speedMin: 8 },
@@ -167,7 +167,7 @@ globalThis.WccShell = (() => {
       visible(false);
       document.querySelector("header h1").focus();
     } else {
-      const url = new URL(destination(id, read(layerKey, ["kaart", "luchtfoto"]) || "luchtfoto", location.href, role));
+      const url = new URL(destination(id, read(layerKey, ["kaart", "luchtfoto"]) || "kaart", location.href, role));
       url.searchParams.set("wcc-speed", String(teamSpeed(10)));
       url.searchParams.set("wcc-course", course().id);
       if (simMinutes !== null) url.searchParams.set("wcc-time", clockText(simMinutes));
@@ -494,7 +494,7 @@ globalThis.WccShell = (() => {
         }
       });
     }
-    (read(layerKey, ["kaart", "luchtfoto"]) === "kaart" ? street : aerial).addTo(map);
+    (read(layerKey, ["kaart", "luchtfoto"]) === "luchtfoto" ? aerial : street).addTo(map);
     const control = L.control.layers({ Kaart: street, Luchtfoto: aerial }, null, { position: "topright", collapsed: true }).addTo(map);
     const toggle = control.getContainer().querySelector(".leaflet-control-layers-toggle");
     toggle.title = "Kaartlagen"; toggle.setAttribute("aria-label", "Kaartlagen");
@@ -917,12 +917,11 @@ globalThis.WccShell = (() => {
       title: description, zIndexOffset: 500
     }).bindTooltip(post.name.replace(/^KNRM /, ""), { permanent: true, direction: "left", offset: [-25, 0], className: "wcc-knrm-label" });
   }
-  function addZoneBoundary(layer, point, color) {
-    const points = [[point[0], -180], [point[0], 180]];
-    const halo = getComputedStyle(document.documentElement).getPropertyValue("--cp-header-fg").trim();
-    const options = { opacity: 1, dashArray: "6 10", lineCap: "round", interactive: false };
-    L.polyline(points, { ...options, color: halo, weight: 9 }).addTo(layer);
-    L.polyline(points, { ...options, color, weight: 5 }).addTo(layer);
+  function addZoneBoundary(layer, point) {
+    L.marker(point, {
+      icon: L.divIcon({ className: "wcc-zone-boundary", iconSize: null }),
+      interactive: false, keyboard: false, zIndexOffset: -1000
+    }).addTo(layer);
   }
   function darkIcon(title = "Donker") {
     const icon = document.createElement("span");

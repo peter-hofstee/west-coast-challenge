@@ -10,6 +10,7 @@
   --cp-whatsapp: #25d366;
   --cp-whatsapp-hover: #1fbd5a;
   --cp-whatsapp-fg: #0b1418;
+  --cp-zone-boundary: #000;
 }
 html[data-theme="dark"] {
   --cp-bg: #0b1418;
@@ -22,6 +23,7 @@ html[data-theme="dark"] {
 }
 body { font: 14px/1.5 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif; }
 .time-24h { font-variant-numeric: tabular-nums; }
+.wcc-zone-boundary { width: 1cm; height: 0; margin-left: -.5cm; margin-top: -1px; border-top: 2px dotted var(--cp-zone-boundary); }
 html[data-view="mobile"] body { max-width: 480px; margin: 0 auto; box-shadow: none; }
 html[data-view="desktop"] body { max-width: none; }
 header, html[data-view="mobile"] header { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; padding: 10px 12px; gap: 8px; }

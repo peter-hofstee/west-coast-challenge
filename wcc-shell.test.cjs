@@ -432,7 +432,7 @@ test("simulated time slider replaces today's clock before race day and travels b
 });
 
 test("choosing an app transfers the map layer across local HTML files", () => {
-  const h = harness({ "wcc-map-layer-v3": "luchtfoto" });
+  const h = harness({ "wcc-map-layer-v4": "luchtfoto" });
   h.shell.init("strandadvies", "menu", "toggle");
   h.choices[0].onclick();
   const url = new URL(h.context.location.assigned);
@@ -444,7 +444,7 @@ test("choosing an app transfers the map layer across local HTML files", () => {
 test("an incoming app choice avoids a startup loop and persists the transferred imagery preference", () => {
   const h = harness({}, "file:///C:/wcc/index.html?wcc-open=1&wcc-layer=luchtfoto&scoutTheme=dark");
   h.shell.init("wisselplanner", "menu", "toggle");
-  assert.equal(h.storage.get("wcc-map-layer-v3"), "luchtfoto");
+  assert.equal(h.storage.get("wcc-map-layer-v4"), "luchtfoto");
   assert.equal(h.storage.get("wcc-role-v1"), "deelnemer");
   assert.equal(h.main.inert, false);
   assert.equal(h.timers.length, 0);
@@ -453,7 +453,7 @@ test("an incoming app choice avoids a startup loop and persists the transferred 
 });
 
 test("map layers restore imagery, save changes and use padded WMTS zoom identifiers", () => {
-  const h = harness({ "wcc-map-layer-v3": "luchtfoto" }), layers = [], events = {};
+  const h = harness({ "wcc-map-layer-v4": "luchtfoto" }), layers = [], events = {};
   let active, collapsed = false;
   h.context.L = {
     tileLayer(url, options) {
@@ -470,12 +470,12 @@ test("map layers restore imagery, save changes and use padded WMTS zoom identifi
   assert.equal(active, layers[1]);
   assert.equal(layers[1].options.matrix({ z: 9 }), "09");
   events.baselayerchange({ layer: layers[0] });
-  assert.equal(h.storage.get("wcc-map-layer-v3"), "kaart");
+  assert.equal(h.storage.get("wcc-map-layer-v4"), "kaart");
   assert.equal(collapsed, true);
 });
 
-test("map layers default to imagery when no layer preference is saved", () => {
-  const h = harness(), layers = [];
+test("map layers default to the street map instead of the previous imagery default", () => {
+  const h = harness({ "wcc-map-layer-v3": "luchtfoto" }), layers = [];
   let active;
   h.context.L = {
     tileLayer(url, options) {
@@ -489,7 +489,7 @@ test("map layers default to imagery when no layer preference is saved", () => {
     }) })
   };
   h.shell.addMapLayers({ on() {} });
-  assert.equal(active, layers[1]);
+  assert.equal(active, layers[0]);
 });
 
 test("invalid stored choices are reported and require a fresh choice", () => {
@@ -499,16 +499,16 @@ test("invalid stored choices are reported and require a fresh choice", () => {
   assert.equal(h.timers.length, 0);
 });
 
-test("opening another app defaults to imagery rather than transferring an old automatic street choice", () => {
-  const h = harness({ "wcc-map-layer-v2": "kaart" });
+test("opening another app defaults to the street map rather than transferring the previous imagery default", () => {
+  const h = harness({ "wcc-map-layer-v3": "luchtfoto" });
   h.shell.init("strandadvies", "menu", "toggle");
   assert.equal(h.toggle.hidden, false);
   h.choices[0].onclick();
-  assert.equal(new URL(h.context.location.assigned).searchParams.get("wcc-layer"), "luchtfoto");
+  assert.equal(new URL(h.context.location.assigned).searchParams.get("wcc-layer"), "kaart");
 });
 
 test("changing imagery synchronizes both supporter maps", () => {
-  const h = harness(), maps = [];
+  const h = harness({ "wcc-map-layer-v4": "luchtfoto" }), maps = [];
   h.context.L = {
     tileLayer() {
       return { on() {}, addTo(map) { map.layers.add(this); return this; } };

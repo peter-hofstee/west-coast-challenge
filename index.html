@@ -1215,6 +1215,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   --cp-whatsapp: #25d366;
   --cp-whatsapp-hover: #1fbd5a;
   --cp-whatsapp-fg: #0b1418;
+  --cp-zone-boundary: #000;
 }
 html[data-theme="dark"] {
   --cp-bg: #0b1418;
@@ -1227,6 +1228,7 @@ html[data-theme="dark"] {
 }
 body { font: 14px/1.5 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif; }
 .time-24h { font-variant-numeric: tabular-nums; }
+.wcc-zone-boundary { width: 1cm; height: 0; margin-left: -.5cm; margin-top: -1px; border-top: 2px dotted var(--cp-zone-boundary); }
 html[data-view="mobile"] body { max-width: 480px; margin: 0 auto; box-shadow: none; }
 html[data-view="desktop"] body { max-width: none; }
 header, html[data-view="mobile"] header { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; padding: 10px 12px; gap: 8px; }
@@ -1401,7 +1403,7 @@ globalThis.WccShell = (() => {
     supporter: { name: "Waar zijn ze?", file: "supporter.html", role: "supporter", view: "they" },
     "supporter-location": { name: "Waar ben ik?", file: "supporter.html", role: "supporter", view: "me" }
   };
-  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v3", speedKey = "wcc-team-speed-v1", aboutKey = "wcc-about-seen-v1", courseKey = "wcc-course-v1", keptObservationsKey = "wcc-observations-kept";
+  const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v4", speedKey = "wcc-team-speed-v1", aboutKey = "wcc-about-seen-v1", courseKey = "wcc-course-v1", keptObservationsKey = "wcc-observations-kept";
   // Official parcours: the half challenge starts 11:00 at Sea You (Noordpier, Velsen-Noord), projected on route-km 68,97.
   const courses = {
     hele: { id: "hele", name: "Hele challenge", start: "04:30", meters: 0, place: "KNRM Hoek van Holland", speedMin: 8 },
@@ -1562,7 +1564,7 @@ globalThis.WccShell = (() => {
       visible(false);
       document.querySelector("header h1").focus();
     } else {
-      const url = new URL(destination(id, read(layerKey, ["kaart", "luchtfoto"]) || "luchtfoto", location.href, role));
+      const url = new URL(destination(id, read(layerKey, ["kaart", "luchtfoto"]) || "kaart", location.href, role));
       url.searchParams.set("wcc-speed", String(teamSpeed(10)));
       url.searchParams.set("wcc-course", course().id);
       if (simMinutes !== null) url.searchParams.set("wcc-time", clockText(simMinutes));
@@ -1889,7 +1891,7 @@ globalThis.WccShell = (() => {
         }
       });
     }
-    (read(layerKey, ["kaart", "luchtfoto"]) === "kaart" ? street : aerial).addTo(map);
+    (read(layerKey, ["kaart", "luchtfoto"]) === "luchtfoto" ? aerial : street).addTo(map);
     const control = L.control.layers({ Kaart: street, Luchtfoto: aerial }, null, { position: "topright", collapsed: true }).addTo(map);
     const toggle = control.getContainer().querySelector(".leaflet-control-layers-toggle");
     toggle.title = "Kaartlagen"; toggle.setAttribute("aria-label", "Kaartlagen");
@@ -2312,12 +2314,11 @@ globalThis.WccShell = (() => {
       title: description, zIndexOffset: 500
     }).bindTooltip(post.name.replace(/^KNRM /, ""), { permanent: true, direction: "left", offset: [-25, 0], className: "wcc-knrm-label" });
   }
-  function addZoneBoundary(layer, point, color) {
-    const points = [[point[0], -180], [point[0], 180]];
-    const halo = getComputedStyle(document.documentElement).getPropertyValue("--cp-header-fg").trim();
-    const options = { opacity: 1, dashArray: "6 10", lineCap: "round", interactive: false };
-    L.polyline(points, { ...options, color: halo, weight: 9 }).addTo(layer);
-    L.polyline(points, { ...options, color, weight: 5 }).addTo(layer);
+  function addZoneBoundary(layer, point) {
+    L.marker(point, {
+      icon: L.divIcon({ className: "wcc-zone-boundary", iconSize: null }),
+      interactive: false, keyboard: false, zIndexOffset: -1000
+    }).addTo(layer);
   }
   function darkIcon(title = "Donker") {
     const icon = document.createElement("span");
@@ -2332,7 +2333,7 @@ globalThis.WccShell = (() => {
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="wcc-version" content="adedcd56f52a">
+<meta name="wcc-version" content="44700848f9ff">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -3646,7 +3647,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           .filter(meters => meters >= positionMeters && meters <= to).sort((a, b) => a - b);
         const theme = getComputedStyle(document.documentElement);
         const colors = { green: "--cp-success", red: "--cp-danger", orange: "--cp-warning", blue: "--cp-link", unknown: "--cp-text-muted" };
-        const markedBoundaries = new Map();
+        const markedBoundaries = new Set();
         for (let i = 1; i < boundaries.length; i++) {
           const from = boundaries[i - 1], end = boundaries[i];
           const color = beach.conditionAtPosition(beachSections, windows, (from + end) / 2).color;
@@ -3658,12 +3659,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             for (const meters of [from, end]) {
               const before = beach.conditionAtPosition(beachSections, windows, Math.max(0, meters - .01)).color;
               const after = beach.conditionAtPosition(beachSections, windows, Math.min(route.total, meters + .01)).color;
-              if (before !== after || meters === 0 || meters === route.total) markedBoundaries.set(meters, stroke);
+              if (before !== after || meters === 0 || meters === route.total) markedBoundaries.add(meters);
             }
           }
         }
-        for (const [meters, stroke] of markedBoundaries) {
-          WccShell.addZoneBoundary(nearbyLayer, core.pointAt(route, meters), stroke);
+        for (const meters of markedBoundaries) {
+          WccShell.addZoneBoundary(nearbyLayer, core.pointAt(route, meters));
         }
       }
     }

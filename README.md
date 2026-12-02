@@ -40,7 +40,8 @@ Strijders hebben op de home naast **Onderweg** een WhatsApp-groene icoonknop
 (72 pixels breed, even hoog als Onderweg, zonder tekst). In Onderweg is de knop
 44 × 44 pixels en staat deze rechts van de
 positie-informatie boven de kaart en heet voor schermlezers **Deel onze locatie via WhatsApp**.
-Bij **Waar zijn ze?** staat **Deel mijn locatie via WhatsApp** in plaats van **Geef waarneming door**.
+Supporters ontvangen de teampositie via de gedeelde link; zij hebben geen knop om
+hun eigen locatie te delen of handmatig een waarneming toe te voegen.
 De knoppen delen met een druk, zonder invoerformulier. Vóór wedstrijddag deelt Onderweg
 de getoonde **Onze positie** met het bijbehorende tijdstip; de home deelt het routepunt
 van de tijdbalk en teamsnelheid. Vanaf wedstrijddag haalt de app de huidige GPS-positie op
@@ -52,7 +53,6 @@ bij lokaal openen naar de gepubliceerde site). Wie de link opent komt als Suppor
 waarneming **Gedeelde GPS-locatie** toegevoegd (eenmalig per tijdstip). Ligt de positie te ver
 van de route of voor de start, dan meldt de app dat en voegt niets toe.
 Eventuele locatietoestemming blijft nodig; de ontvanger kiezen en verzenden doe je in WhatsApp.
-Handmatig een waarneming toevoegen kan nog via **Waar ben ik?** > **Klopt dit niet? Geef waarneming door**.
 Oude links met `wcc-gps` blijven werken. De korte link opent direct de supporterkaart;
 rol, onderdeel en standaardafstand hoeven niet meer in de URL.
 Het compacte WhatsApp-tekstbericht begint met **Update West Coast Challenge**,
@@ -80,7 +80,7 @@ om 04:30 is nodig: 8,7 km/u voor IJmuiden na de overtocht (km 69,6, 12:30),
 8,6 km/u voor Petten (km 103,2, 16:30) en 8,4 km/u voor de finish (20:00), zonder
 wachttijd bij de boot. Tijdens het schuiven worden de schatting en de finishtijd
 direct bijgewerkt. De gekozen snelheid blijft bewaard en wordt meegenomen naar
-andere onderdelen. Als een supporter een waarneming toevoegt of verwijdert, wordt
+andere onderdelen. Als een supporter een ontvangen waarneming verwijdert, wordt
 de teamsnelheid aangepast aan het gemiddelde tempo sinds de start volgens de
 laatste waarneming, zodat alle onderdelen dezelfde positie tonen. Omdat
 waarnemingen voorgaan op de schuifbalk, vraagt de app na het loslaten van de
@@ -120,9 +120,10 @@ Het blok met de bewaarde wisselafspraak staat niet meer onder de kaart.
 De onderstaande beschrijving van menuacties documenteert de beschikbare functies.
 
 **Kaart** of **Luchtfoto** wordt lokaal onthouden en bij wisselen meegenomen.
-Alle kaarten starten standaard met **Luchtfoto**. De oude automatisch bewaarde
-kaartstand wordt eenmalig gereset; vanaf deze versie wordt een expliciete
-kaartkeuze weer onthouden. De twee supporterkaarten wisselen samen van kaartlaag.
+Alle kaarten starten standaard met **Kaart**. De eerder bewaarde kaartstand
+wordt eenmalig gereset naar de gewone kaart. Via de kaartlagenknop kun je
+**Luchtfoto** kiezen; die keuze wordt daarna weer onthouden.
+De twee supporterkaarten wisselen samen van kaartlaag.
 Iedere kaart heeft rechtsboven een knop met hoekpijlen: **Vergroot kaart** vult
 het scherm, **Verklein kaart** herstelt de gewone weergave. Ook Escape sluit de
 grote kaart. Dit werkt zonder de native fullscreen-API, ook op iPhone/iPad.
@@ -161,14 +162,13 @@ worden ingesteld met `?scoutTheme=light` of `?scoutTheme=dark`.
 ## Voor de supporter
 
 De supporter-startpagina biedt **Waar zijn ze?** en **Waar ben ik?**.
-**Waar zijn ze?** laat een passage vastleggen door een plaats langs de route te
-zoeken of de GPS-speld naast het zoekveld te gebruiken. De kaart zoomt bij openen
+**Waar zijn ze?** toont de teamposities die via gedeelde links zijn ontvangen.
+De kaart zoomt bij openen
 in op de verwachte positie vanaf de starttijd, standaard met 10 km/u. Tijdvelden
 gebruiken overal de 24-uursnotatie (`16:03`). De kop noemt de dichtstbijzijnde
 plaats bij de verwachte teampositie; de kleinere regel eronder vermeldt de
 starttijd en het ingestelde gemiddelde tempo. De kaart is hoger weergegeven.
-Met **Geef waarneming door** opent een dialoog om plaats en passage-tijd in te
-voeren. **Reset waarnemingen** verschijnt zodra er waarnemingen zijn opgeslagen.
+**Reset waarnemingen** verschijnt zodra er ontvangen posities zijn opgeslagen.
 De wisselknoppen tussen deze twee supporterweergaven staan direct onder de titelbalk.
 **Waar ben ik?** opent met een grotere kaart en standaard alleen parkeerplaatsen.
 Parkeren betreft autoparkeerplaatsen volgens OSM. Plekken met een bekend verbod voor
@@ -191,9 +191,6 @@ voor verschillende tijdstippen. **Andere tijd…** toont een minutenveld (0–18
 alleen **Anders… kies zelf een plaats** toont de plaatszoeker langs de route.
 Daarna kun je meerdere soorten faciliteiten aanzetten. Het routedeel wordt
 automatisch bepaald; de dialoog bevat geen routedeel- of openingstijdenfilter.
-Met **Klopt dit niet? Geef waarneming door** open je vanuit deze dialoog dezelfde
-passage-invoer als bij **Waar zijn ze?**. Na opslaan keer je terug naar de kaart
-met de bijgewerkte lopersschatting en faciliteiten.
 De lijst en kaart tonen alleen faciliteiten vanaf de gekozen verwachte loperspositie.
 Bij een handmatig gekozen plaats worden plekken achter de huidige geschatte
 loperspositie uitgesloten. Dit filter wordt met de schatting bijgewerkt.
@@ -255,8 +252,9 @@ na de toestemmingsvraag bij het openen van **Waar ben ik?** of na een tik op
    aparte **Meer over**-knop.
    Groen betekent **Strand vermoedelijk goed**, niet dat de opgangen bevestigd zijn.
    Niet-groene routevakken zijn extra breed (18 pixels tegenover 7 pixels voor groen).
-   Aan echte kleurgrenzen staan dikke horizontale streeplijnen over de hele kaartbreedte,
-   met een lichte contrastrand. Ook Voorbereiden toont deze grenslijnen en bredere
+   Aan echte kleurgrenzen staan dunne zwarte horizontale stippellijntjes van circa
+   1 cm (CSS-maat), die bij in- en uitzoomen even breed blijven.
+   Ook Voorbereiden toont deze grenslijnen en bredere
    knelpunten. Onderweg staan ze niet op de kunstmatige afkapgrens van de komende 10 km.
    De risicokleuren blijven behouden. Route-instructies zijn direct geformuleerd;
    bronvermelding staat los van de aanwijzing.

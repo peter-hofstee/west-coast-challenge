@@ -37,7 +37,6 @@ const body = `${header}
       <h2 id="tracking-title">Waar zijn ze?</h2>
       <p id="tracking-basis" class="muted tracking-basis"></p>
       <div id="tracker-map"></div>
-      <button id="open-observation" data-wcc-share-location class="observation-open primary" type="button" title="Deel mijn GPS-locatie via WhatsApp">Deel mijn locatie via WhatsApp</button>
       <p id="tracking-summary" class="muted" aria-live="polite"></p>
       <ol id="observations" class="tracker-observations"></ol>
       <button id="reset-observations" class="tracker-reset" type="button" hidden>Reset waarnemingen</button>
@@ -63,31 +62,6 @@ const body = `${header}
       <ul id="list" class="supporter-list"></ul>
     </section>
   </main>
-  <dialog id="observation-dialog" aria-labelledby="observation-title">
-    <div class="dialog-header">
-      <h2 id="observation-title">Geef waarneming door</h2>
-      <form method="dialog"><button>Sluiten</button></form>
-    </div>
-    <form id="observation-form" class="time-entry">
-      <label for="observation-time">Tijd van de passage</label>
-      <input id="observation-time" class="time-24h" type="text" inputmode="text" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" placeholder="16:03" required>
-      <button id="save-observation" class="icon-button" type="submit" aria-label="Waarneming toevoegen" title="Waarneming toevoegen" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-    </form>
-    <form id="place-search-form">
-      <div class="tracker-search">
-        <input id="place-query" type="search" minlength="2" autocomplete="off" aria-label="Zoek een plaats" placeholder="Zoek een plaats" required>
-        <button type="submit">Zoek</button>
-        <button id="use-gps" class="icon-button" type="button" aria-label="Speld mijn huidige GPS-locatie" title="Speld mijn huidige GPS-locatie">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        </button>
-      </div>
-    </form>
-    <ul id="place-results" class="tracker-results" aria-label="Gevonden plaatsen"></ul>
-    <p id="selected-place" class="muted" aria-live="polite"></p>
-    <p id="observation-status" role="status" aria-live="polite"></p>
-  </dialog>
   <dialog id="location-options-dialog" aria-labelledby="location-options-title">
     <div class="dialog-header">
       <h2 id="location-options-title">Wat wil je weten?</h2>
@@ -98,7 +72,6 @@ const body = `${header}
         <legend>Waar zijn de lopers over…?</legend>
         <label for="expected-place">Kies tijd of plaats</label>
         <select id="expected-place"></select>
-        <button id="correct-location-observation" type="button">Klopt dit niet? Geef waarneming door</button>
         <label id="forecast-time-field" hidden>Over <input id="forecast-minutes" type="number" min="0" max="180" step="1" value="30" disabled required> minuten</label>
         <div id="facility-place-fields" hidden>
           <label for="facility-place-query">Zoek een plaats langs de route</label>
@@ -167,14 +140,6 @@ const style = `<style id="supporter-style">
 .tracker-search { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
 .tracker-search input { flex: 1; min-width: 0; }
 .tracker-search input::placeholder { color: var(--cp-text-muted); opacity: 1; }
-.tracker-search > button[type="submit"] { padding-inline: 10px; }
-.icon-button { box-sizing: border-box; display: inline-grid; flex: 0 0 44px; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 8px; }
-.icon-button svg { width: 22px; height: 22px; }
-.tracker-search .icon-button { margin: 0; }
-.time-entry { display: flex; align-items: center; gap: 6px; }
-.time-entry label { flex: 0 0 auto; white-space: nowrap; }
-.time-entry #observation-time { flex: 1; min-width: 0; }
-.time-entry .icon-button { margin: 0; }
 .tracking-basis { margin: -8px 0 12px; font-size: .9em; }
 .observation-open { width: 100%; margin-bottom: 12px; }
 .leaflet-container .wcc-position-label { box-sizing: border-box; max-width: min(125px, calc((100vw - 64px) / 2)); white-space: normal; overflow-wrap: anywhere; text-align: center; font-weight: 400; }
@@ -197,7 +162,7 @@ const style = `<style id="supporter-style">
 .tracker-finish .muted { color: inherit; opacity: .85; }
 .tracker-finish strong { font-size: clamp(1.05rem, 3vw, 1.35rem); }
 .tracker-reset { margin-top: 8px; }
-.tracker-search input, #observation-time { width: 100%; min-height: 44px; }
+.tracker-search input { width: 100%; min-height: 44px; }
 .supporter-action { display: inline-flex; align-items: center; gap: 8px; }
 .supporter-action svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .supporter-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }

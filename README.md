@@ -65,6 +65,15 @@ met het tijdstip, de dichtstbijzijnde plaats, afgelegde kilometers,
 resterende afstand en verwachte finish op basis van de ingestelde teamsnelheid
 (zonder stops). Daarna volgt **📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek
 in de app:** met één korte link.
+Op de route komt er één korte, afwisselende aanmoediging bij, passend bij de
+voortgang en dezelfde ingestelde teamsnelheid als de finishberekening.
+De laatste 5 km krijgen voorrang, daarna het laatste kwart, de eerste 20%,
+een rustig of vlot tempo en de overige voortgang. Rustig is onder 9 km/u
+voor de hele of 7 km/u voor de halve; vlot is vanaf 11 respectievelijk 9 km/u.
+Dit beschrijft het ingestelde teamtempo, niet een gemeten momentane snelheid.
+Er zijn per situatie drie varianten; dezelfde variant wordt niet twee keer
+achter elkaar gekozen, ook niet na opnieuw openen. Buiten de route blijft
+de tekst feitelijk, zonder een voortgangs- of temposlogan.
 De GPS-positie bepaalt de afstanden, niet de simulatieklok. Buiten de route deelt
 het bericht de hemelsbrede afstand vanaf de start naar het GPS-punt en van het
 GPS-punt naar de finish, expliciet als hemelsbreed (geen berekende looproute).
@@ -261,6 +270,9 @@ na de toestemmingsvraag bij het openen van **Waar ben ik?** of na een tik op
    1 cm (CSS-maat), die bij in- en uitzoomen even breed blijven.
    Ook Voorbereiden toont deze grenslijnen en bredere
    knelpunten. Onderweg staan ze niet op de kunstmatige afkapgrens van de komende 10 km.
+   De vaste zware trajecten blijven ook buiten die 10 km breed en doorgetrokken
+   gemarkeerd, met horizontale stippellijntjes aan begin en eind; er lopen geen
+   stippen meer in de lengterichting over deze trajecten.
    De risicokleuren blijven behouden. Route-instructies zijn direct geformuleerd;
    bronvermelding staat los van de aanwijzing.
    Vast mul strand is rood, controletrajecten/hoogwatermarge oranje en

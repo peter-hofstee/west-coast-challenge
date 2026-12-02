@@ -78,8 +78,8 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
   return { shell: context.WccShell, context, storage, timers, intervals, main, screen, countdown, choices, roles, notices, node, control, mapControls, video, videoEvents, created, dispatched, windowEvents, documentEvents, toggle, shareButton, homeSpeed, homeSpeedValue, homeFinish, homeTime, homeTimeSection, homeTimeValue, homeTimeNow, session, about: elements["wcc-about"], setNow(value) { now = value; } };
 }
 
-function sharingHarness(gap = 20, at = Date.UTC(2026, 11, 12, 9)) {
-  const h = harness({}, "file:///C:/wcc/supporter.html", at);
+function sharingHarness(gap = 20, at = Date.UTC(2026, 11, 12, 9), values = {}) {
+  const h = harness(values, "file:///C:/wcc/supporter.html", at);
   const getElement = h.context.document.getElementById;
   h.context.document.getElementById = id => ["embedded-route", "embedded-places"].includes(id)
     ? { textContent: "{}" } : getElement(id);
@@ -121,10 +121,54 @@ test("one share click requests fresh GPS and opens WhatsApp with progress and a 
   assert.ok(text.includes("We hebben 25,0 km afgelegd, nog 75,0 km te gaan. Verwachte finishtijd: ~17:30."));
   assert.equal(text.includes("\n\n"), false);
   assert.ok(text.includes("\n📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:\n"));
-  assert.ok(text.slice(0, text.indexOf("https://")).length < 270);
+  assert.ok(text.slice(0, text.indexOf("https://")).length < 330);
   const link = new URL(text.slice(text.indexOf("https://")));
   assert.equal(new URLSearchParams(link.hash.slice(1)).get("g"), "52.1,4.5,10,1797066000");
   assert.equal((text.match(/https:\/\//g) || []).length, 1);
+});
+
+test("sharing adds encouragement matching route progress and the planned team pace", () => {
+  for (const [meters, speed, expected] of [
+    [0, 10, "Op naar Den Helder!"],
+    [50000, 10, "De helft zit erop, we gaan door!"],
+    [75000, 10, "Het schiet al op!"],
+    [95000, 8, "De laatste kilometers, kom maar op!"],
+    [30000, 8.9, "Geen recordtempo, wel karakter."],
+    [30000, 9, "Kilometer voor kilometer komen we er!"],
+    [30000, 11, "De vaart zit erin!"]
+  ]) {
+    const h = sharingHarness();
+    h.context.Math = Object.create(Math);
+    h.context.Math.random = () => 0;
+    h.storage.set("wcc-team-speed-v1", String(speed));
+    h.context.RoutePlanner.project = () => ({ meters, gap: 20 });
+    h.context.navigator.geolocation = {
+      getCurrentPosition(success) { success({ coords: { latitude: 52.1, longitude: 4.5, accuracy: 10 } }); }
+    };
+    h.shell.init("supporter", "menu", "toggle");
+    h.shareButton.onclick();
+    const text = new URL(h.context.location.assigned).searchParams.get("text");
+    assert.ok(text.includes(expected), meters + " m at " + speed + " km/h: " + text);
+  }
+});
+
+test("successive shares vary their encouragement even after reopening the app", () => {
+  let values = {}, previous;
+  for (let i = 0; i < 3; i++) {
+    const h = sharingHarness(20, Date.UTC(2026, 11, 12, 9), values);
+    h.context.Math = Object.create(Math);
+    h.context.Math.random = () => 0;
+    h.context.navigator.geolocation = {
+      getCurrentPosition(success) { success({ coords: { latitude: 52.1, longitude: 4.5, accuracy: 10 } }); }
+    };
+    h.shell.init("supporter", "menu", "toggle");
+    h.shareButton.onclick();
+    const text = new URL(h.context.location.assigned).searchParams.get("text");
+    assert.notEqual(text, previous);
+    assert.equal(text.includes("\n\n"), false);
+    previous = text;
+    values = Object.fromEntries(h.storage);
+  }
 });
 
 test("off-route GPS shares distances from the start and to the finish as straight-line distances", () => {

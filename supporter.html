@@ -1560,6 +1560,30 @@ globalThis.WccShell = (() => {
   function setSharePosition(route, point, instant) {
     sharePosition = { route, point, instant };
   }
+  function sharedLocationMood(meters, total, speed) {
+    const progress = meters / total, remaining = total - meters, minimum = course().speedMin;
+    let lines;
+    if (remaining <= 5000) {
+      lines = ["De laatste kilometers, kom maar op!", "Den Helder komt nu wel heel dichtbij!", "Nog even doorbijten, de finish lonkt!"];
+    } else if (progress >= .75) {
+      lines = ["Het schiet al op!", "De finish komt steeds dichterbij!", "Al een heel eind in de benen!"];
+    } else if (progress < .2) {
+      lines = ["Op naar Den Helder!", "Nog een heel eind, maar we zijn onderweg!", "Het avontuur langs de kust is begonnen!"];
+    } else if (speed < minimum + 1) {
+      lines = ["Geen recordtempo, wel karakter.", "Rustig tempo, we blijven gaan!", "Niet zo snel, wel onverstoorbaar."];
+    } else if (speed >= minimum + 3) {
+      lines = ["De vaart zit erin!", "Lekker op tempo langs de kust!", "We hebben de smaak te pakken!"];
+    } else if (progress >= .5) {
+      lines = ["De helft zit erop, we gaan door!", "De helft ligt achter ons!", "De tweede helft is begonnen!"];
+    } else {
+      lines = ["Kilometer voor kilometer komen we er!", "De kust is lang, ons doorzettingsvermogen ook!", "We pakken ze één voor één, die kilometers!"];
+    }
+    const key = "wcc-share-variant-v1", previous = read(key, ["0", "1", "2"]);
+    const choices = lines.map((_, index) => index).filter(index => String(index) !== previous);
+    const index = choices[Math.floor(Math.random() * choices.length)];
+    write(key, String(index));
+    return lines[index];
+  }
   function sharedLocationMessage(coords, at, sharedRoute = null) {
     const link = sharedLocationUrl(coords, at, course().id);
     const planner = globalThis.RoutePlanner;
@@ -1578,7 +1602,8 @@ globalThis.WccShell = (() => {
       const remaining = route.total - projected.meters;
       const speed = teamSpeed(10);
       const finish = at + remaining / (speed * 1000) * 3600000;
-      update += " We hebben " + km(projected.meters) + " afgelegd, nog " + km(remaining) +
+      update += " " + sharedLocationMood(projected.meters, route.total, speed) +
+        " We hebben " + km(projected.meters) + " afgelegd, nog " + km(remaining) +
         " te gaan. Verwachte finishtijd: ~" + clock(finish) + ".";
     } else {
       const fromStart = planner.distance(route.points[0], point);
@@ -2334,7 +2359,7 @@ globalThis.WccShell = (() => {
 .supporter-kind { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
 @media (max-width: 560px) { .tracker-overview { grid-template-columns: 1fr; } }
 </style>
-<meta name="wcc-version" content="05301637b2e2">
+<meta name="wcc-version" content="e7fab8a0691e">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">

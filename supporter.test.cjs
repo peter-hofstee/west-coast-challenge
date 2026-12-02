@@ -176,6 +176,7 @@ function supporterAppHarness(stored = [], href = "https://example.test/supporter
   const storage = new Map([["wcc-route-observations-v1", JSON.stringify(stored)]]);
   const groups = [], maps = [], events = {}, focused = [];
   const parkingCheckbox = { checked: true, dataset: { facilityKind: "P" } };
+  const headerTitle = node("WCC - Supporters");
   let gpsRequests = 0;
   const marker = (point, options) => ({
     point, options, bindPopup() { return this; }, bindTooltip(text) { this.tooltip = text; return this; },
@@ -194,7 +195,7 @@ function supporterAppHarness(stored = [], href = "https://example.test/supporter
     window: { setInterval() {}, confirm: () => true },
     document: {
       getElementById(id) { assert.ok(elements[id], "Missing UI element: " + id); return elements[id]; },
-      querySelector: () => node(),
+      querySelector: selector => selector === "header h1" ? headerTitle : node(),
       querySelectorAll: selector => selector.startsWith("[data-facility-kind]") ? [parkingCheckbox] : [],
       createElement: () => node(), createTextNode: text => node(text),
       addEventListener(type, handler) { (events[type] ??= []).push(handler); }
@@ -241,13 +242,26 @@ function supporterAppHarness(stored = [], href = "https://example.test/supporter
     }
   };
   runInNewContext(source, context);
-  return { elements, maps, groups, storage, context, events, focused, gpsRequests };
+  return { elements, maps, groups, storage, context, events, focused, gpsRequests, headerTitle };
 }
 
 const receivedLocations = [
   { id: "first", name: "Oude locatie", meters: 20000, observedAt: "2026-12-12T05:30:00Z" },
   { id: "second", name: "Nieuwste locatie", meters: 30000, observedAt: "2026-12-12T06:30:00Z" }
 ];
+
+test("without shared positions the supporter summary estimates progress from the configured speed and keeps the header place-free", () => {
+  const h = supporterAppHarness();
+  assert.equal(h.headerTitle.textContent, "WCC - Supporters");
+  assert.equal(h.context.document.title, "Supporters - West Coast Challenge");
+  assert.equal(h.elements["tracking-title"].textContent, "Supporters · ~Bij Kustplaats");
+  assert.match(h.elements["tracking-basis"].textContent, /^Verwacht 08:30 · 40,0 km · nog 60,0 km · 10 km\/u · finish /);
+  assert.equal(h.groups[2].layers.length, 0);
+  h.events["wcc-speed-change"][0]({ detail: { speed: 12 } });
+  assert.match(h.elements["tracking-basis"].textContent, /^Verwacht 08:30 · 48,0 km · nog 52,0 km · 12 km\/u · finish /);
+  assert.deepEqual(Array.from(h.groups[1].layers[0].point), [52.48, 4]);
+  assert.equal(h.headerTitle.textContent, "WCC - Supporters");
+});
 
 test("one supporter map shows only the latest received point alongside the estimate, facilities and own GPS", () => {
   const h = supporterAppHarness(receivedLocations);
@@ -260,6 +274,9 @@ test("one supporter map shows only the latest received point alongside the estim
   assert.match(h.elements["tracking-basis"].textContent, /Laatste update 07:30/);
   assert.match(h.elements["tracking-basis"].textContent, /nog 70,0 km/);
   assert.match(h.elements["tracking-basis"].textContent, /finish /);
+  assert.equal(h.headerTitle.textContent, "WCC - Supporters");
+  assert.equal(h.context.document.title, "Supporters - West Coast Challenge");
+  assert.equal(h.elements["tracking-title"].textContent, "Supporters · Bij Kustplaats");
   assert.match(h.elements["team-prediction"].textContent, /^Geschat 08:30 · km 40,0/);
   assert.equal(h.elements["tracking-summary"], undefined, "the last update is not repeated below the map");
   assert.equal(h.elements["use-time"], undefined);

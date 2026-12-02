@@ -2391,7 +2391,7 @@ globalThis.WccShell = (() => {
 .supporter-head .muted { grid-column: 2; }
 .supporter-kind { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
 </style>
-<meta name="wcc-version" content="a33cd92b2d1f">
+<meta name="wcc-version" content="428ca2f7ed4c">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -3151,8 +3151,7 @@ globalThis.SupporterCore = (() => {
   }
   function setTrackingTitle(placeName, estimated = true) {
     const title = placeName ? "Supporters · " + (estimated ? "~Bij " : "Bij ") + placeName : "Supporters";
-    document.title = title + " - West Coast Challenge";
-    document.querySelector("header h1").textContent = "WCC - " + title;
+    document.title = "Supporters - West Coast Challenge";
     $("tracking-title").textContent = title;
   }
   function loadSettings() {
@@ -3396,7 +3395,9 @@ globalThis.SupporterCore = (() => {
       const nearest = core.nearestPlace(point, places);
       if (!latestMetrics.length) {
         setTrackingTitle(nearest.name);
-        $("tracking-basis").textContent = "Nog geen update · schatting vanaf " + clock(start);
+        const finish = WccShell.arrivalText(core.arrivalTime(route.total, start, speed), start).replace(/^Finish /, "");
+        $("tracking-basis").textContent = "Verwacht " + clock(targetTime) + " · " + km(meters) +
+          " · nog " + km(route.total - meters) + " · " + formatSpeed(speed) + " · finish " + finish;
       }
       const markerText = prediction
         ? text

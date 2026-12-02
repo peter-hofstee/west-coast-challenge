@@ -185,7 +185,9 @@ worden ingesteld met `?scoutTheme=light` of `?scoutTheme=dark`.
 
 De supporter-startpagina biedt één scherm **Supporters** met één kaart voor de
 laatste ontvangen teamlocatie, de geschatte teampositie en jouw eigen locatie.
-De titel noemt de plaats van de laatste ontvangen locatie; één compacte regel
+De bovenste app- en browsertitel bevatten geen plaatsnaam; ook bij de strijders
+blijft de bovenste titel beperkt tot het onderdeel. De kop bij de supporterkaart
+noemt de plaats van de laatste ontvangen locatie; één compacte regel
 eronder toont het laatste tijdstip, afgelegde en resterende afstand en geschatte
 finish. Die gegevens worden niet nog eens onder de kaart herhaald.
 Alleen het nieuwste ontvangen punt staat op de kaart;
@@ -201,7 +203,9 @@ De supporterkaart is hoger: 60% van de schermhoogte, minimaal 420 en maximaal
 Zonder waarnemingen wordt de positie vanaf de starttijd en
 het ingestelde tempo geschat, standaard 10 km/u. Tijdvelden gebruiken overal de
 24-uursnotatie (`16:03`). Zonder ontvangen locatie noemt de kop de geschatte plaats
-met `~` en vermeldt de regel eronder dat er nog geen update is.
+met `~`. De regel eronder toont dan het verwachte tijdstip, de afgelegde en
+resterende afstand, de ingestelde snelheid en de verwachte finish. Die schatting
+verandert mee met de ingestelde snelheid en het gekozen kijktijdstip.
 Standaard zijn alleen parkeerplaatsen ingeschakeld.
 Parkeren betreft autoparkeerplaatsen volgens OSM. Plekken met een bekend verbod voor
 auto's, beperkte toegang (prive, klanten of vergunning), uitsluitend fiets- of

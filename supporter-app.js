@@ -27,8 +27,7 @@
   }
   function setTrackingTitle(placeName, estimated = true) {
     const title = placeName ? "Supporters · " + (estimated ? "~Bij " : "Bij ") + placeName : "Supporters";
-    document.title = title + " - West Coast Challenge";
-    document.querySelector("header h1").textContent = "WCC - " + title;
+    document.title = "Supporters - West Coast Challenge";
     $("tracking-title").textContent = title;
   }
   function loadSettings() {
@@ -272,7 +271,9 @@
       const nearest = core.nearestPlace(point, places);
       if (!latestMetrics.length) {
         setTrackingTitle(nearest.name);
-        $("tracking-basis").textContent = "Nog geen update · schatting vanaf " + clock(start);
+        const finish = WccShell.arrivalText(core.arrivalTime(route.total, start, speed), start).replace(/^Finish /, "");
+        $("tracking-basis").textContent = "Verwacht " + clock(targetTime) + " · " + km(meters) +
+          " · nog " + km(route.total - meters) + " · " + formatSpeed(speed) + " · finish " + finish;
       }
       const markerText = prediction
         ? text

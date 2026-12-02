@@ -67,6 +67,20 @@ globalThis.SupporterCore = (() => {
       basis: useLastSegment ? "het laatste traject" : "het gemiddelde sinds de start"
     };
   }
+  function futurePositions(metrics, start, now, speed, total) {
+    const planned = expectedMeters(start, now, speed, total);
+    const prediction = predictLocation(metrics, now, total);
+    const meters = prediction ? prediction.meters : planned;
+    const pace = prediction ? prediction.speed : speed;
+    const from = Math.max(start.getTime(), now.getTime());
+    const finishAt = from + (total - meters) * 3600 / pace;
+    const positions = [];
+    for (let at = from + 30 * 60000; at < finishAt; at += 30 * 60000) {
+      positions.push({ meters: meters + (at - from) * pace / 3600, at, finish: false });
+    }
+    if (meters < total) positions.push({ meters: total, at: finishAt, finish: true });
+    return positions;
+  }
   function select(items, segment, kinds, onlyKnownHours, minimumMeters = 0) {
     if (!Number.isFinite(minimumMeters) || minimumMeters < 0) throw new Error("Ongeldige loperspositie.");
     const candidates = items.filter(item => item.projection.meters >= segment.from && item.projection.meters < segment.to &&
@@ -154,5 +168,5 @@ globalThis.SupporterCore = (() => {
     }
     return sorted;
   }
-  return { kindNames, prepare, isCarParking, segments, segmentIndexAt, expectedMeters, predictLocation, select, title, hoursNote, feeNote, navigationUrl, searchPlaces, trackMetrics };
+  return { kindNames, prepare, isCarParking, segments, segmentIndexAt, expectedMeters, predictLocation, futurePositions, select, title, hoursNote, feeNote, navigationUrl, searchPlaces, trackMetrics };
 })();

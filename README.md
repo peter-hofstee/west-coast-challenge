@@ -188,6 +188,9 @@ onleesbare opslag verschijnt onder Instellingen een herstelknop om die opslag te
 Oude links met `wcc-view=me` of `wcc-view=they` openen hetzelfde gecombineerde scherm.
 De kaart richt zich bij openen op het team op het huidige tijdstip. Jouw GPS-punt
 wordt op dezelfde kaart gezet, zonder een verre locatie in de uitsnede te dwingen.
+De supporterkaart is hoger: 60% van de schermhoogte, minimaal 420 en maximaal
+640 pixels. Na het kiezen van tijd of plaats verschijnt geen losse melding
+**Kaart bijgewerkt**; fouten blijven wel zichtbaar.
 Zonder waarnemingen wordt de positie vanaf de starttijd en
 het ingestelde tempo geschat, standaard 10 km/u. Tijdvelden gebruiken overal de
 24-uursnotatie (`16:03`). Zonder ontvangen locatie noemt de kop de geschatte plaats
@@ -233,6 +236,12 @@ De geschatte loperspositie staat met een vraagteken op de kaart; vóór
 de wedstrijddag gebruikt de voorspelling de huidige lokale kloktijd op de
 wedstrijddag. Vóór de start staat de markering op de startpositie. Het is een
 schatting, geen GPS-waarneming.
+Vanaf het gekozen kijktijdstip staan iedere 30 minuten geschatte tijdlabels op
+de route, tot en met een apart label bij de verwachte finish. Ze gebruiken
+hetzelfde waargenomen tempo als de teamschatting, of het ingestelde tempo zonder
+waarnemingen. Vóór de start begint deze tijdlijn bij de starttijd. Er staan geen
+punten voorbij de finish en de kaart zoomt niet uit om alle tijdlabels te tonen;
+verderop kijken kan door de kaart te verschuiven.
 
 Waarnemingen worden op het dichtstbijzijnde punt van de GPX-route geprojecteerd,
 in `wcc-route-observations-v1` lokaal opgeslagen. Na een

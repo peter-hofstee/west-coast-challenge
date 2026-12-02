@@ -2354,7 +2354,7 @@ globalThis.WccShell = (() => {
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style id="supporter-style">
-#map { height: min(68vh, 600px); min-height: 360px; }
+#map { height: min(60vh, 640px); height: min(60dvh, 640px); min-height: 420px; max-height: none; }
 #location-options-dialog { width: min(520px, calc(100% - 24px)); max-width: min(520px, calc(100% - 24px)); }
 #location-options-form { display: grid; gap: 8px; max-height: 72vh; overflow-y: auto; }
 #location-options-form fieldset { display: grid; gap: 6px; margin: 4px 0; }
@@ -2376,6 +2376,8 @@ globalThis.WccShell = (() => {
 .leaflet-container .wcc-position-label { box-sizing: border-box; max-width: min(125px, calc((100vw - 64px) / 2)); white-space: normal; overflow-wrap: anywhere; text-align: center; font-weight: 400; }
 .supporter-prediction-icon { border: 0; background: transparent; }
 .supporter-prediction-marker { box-sizing: border-box; display: grid; place-items: center; width: 32px; height: 32px; border: 3px solid #fff; border-radius: 50%; background: #7b1fa2; color: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.45); font: 700 21px/1 Arial, sans-serif; }
+.supporter-time-icon { box-sizing: border-box; border: 1px solid var(--cp-surface); border-radius: 50%; background: var(--cp-accent); }
+.supporter-time-label { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); padding: 2px 4px; border: 1px solid var(--cp-border-strong); border-radius: 4px; background: var(--cp-surface); color: var(--cp-text); font: 600 12px "Segoe UI", sans-serif; white-space: nowrap; }
 .tracker-results { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
 .tracker-results button { width: 100%; text-align: left; }
 .tracker-search input { width: 100%; min-height: 44px; }
@@ -2389,7 +2391,7 @@ globalThis.WccShell = (() => {
 .supporter-head .muted { grid-column: 2; }
 .supporter-kind { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
 </style>
-<meta name="wcc-version" content="81b74c31d0f5">
+<meta name="wcc-version" content="d0ef8c255c88">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -3015,6 +3017,20 @@ globalThis.SupporterCore = (() => {
       basis: useLastSegment ? "het laatste traject" : "het gemiddelde sinds de start"
     };
   }
+  function futurePositions(metrics, start, now, speed, total) {
+    const planned = expectedMeters(start, now, speed, total);
+    const prediction = predictLocation(metrics, now, total);
+    const meters = prediction ? prediction.meters : planned;
+    const pace = prediction ? prediction.speed : speed;
+    const from = Math.max(start.getTime(), now.getTime());
+    const finishAt = from + (total - meters) * 3600 / pace;
+    const positions = [];
+    for (let at = from + 30 * 60000; at < finishAt; at += 30 * 60000) {
+      positions.push({ meters: meters + (at - from) * pace / 3600, at, finish: false });
+    }
+    if (meters < total) positions.push({ meters: total, at: finishAt, finish: true });
+    return positions;
+  }
   function select(items, segment, kinds, onlyKnownHours, minimumMeters = 0) {
     if (!Number.isFinite(minimumMeters) || minimumMeters < 0) throw new Error("Ongeldige loperspositie.");
     const candidates = items.filter(item => item.projection.meters >= segment.from && item.projection.meters < segment.to &&
@@ -3102,7 +3118,7 @@ globalThis.SupporterCore = (() => {
     }
     return sorted;
   }
-  return { kindNames, prepare, isCarParking, segments, segmentIndexAt, expectedMeters, predictLocation, select, title, hoursNote, feeNote, navigationUrl, searchPlaces, trackMetrics };
+  return { kindNames, prepare, isCarParking, segments, segmentIndexAt, expectedMeters, predictLocation, futurePositions, select, title, hoursNote, feeNote, navigationUrl, searchPlaces, trackMetrics };
 })();
 </script>
   <script id="supporter-app">
@@ -3119,7 +3135,7 @@ globalThis.SupporterCore = (() => {
   const beachKey = "wcc-beach-plan-v1";
   const colors = { P: "#1565c0", H: "#f2620d", T: "#2e7d32", A: "#7b1fa2" };
   const active = new Set(["P"]);
-  let map, markerLayer, predictionLayer, observationLayer, hereMarker, herePosition;
+  let map, markerLayer, predictionLayer, observationLayer, timeLayer, hereMarker, herePosition;
   let segmentIndex = 0;
   let latestMetrics = [], forecastMinutes = 0, focusTarget = "team", selectedFacilityPlace = null;
   let observations = [], storageError = null;
@@ -3334,7 +3350,6 @@ globalThis.SupporterCore = (() => {
     } else {
       useTime(false);
     }
-    status("Kaart bijgewerkt.");
   }
   function formatSpeed(speed) {
     if (!(speed > 0) || !Number.isFinite(speed)) return speed.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " km/u";
@@ -3364,6 +3379,7 @@ globalThis.SupporterCore = (() => {
     $("team-prediction").textContent = text;
     $("team-prediction").hidden = !prediction;
     if (predictionLayer) predictionLayer.clearLayers();
+    if (timeLayer) timeLayer.clearLayers();
     if (!predictionLayer) return;
     try {
       const current = currentEventTime();
@@ -3411,6 +3427,17 @@ globalThis.SupporterCore = (() => {
           permanent: true, direction: tooltipDirection(map, point, "top"), className: "wcc-position-label"
         })
         .bindPopup(markerText).addTo(predictionLayer);
+      for (const future of sup.futurePositions(latestMetrics, start, targetTime, speed, route.total)) {
+        const label = (future.finish ? "Finish " : "") + "~" + clock(new Date(future.at));
+        const futureIcon = L.divIcon({
+          className: "supporter-time-icon",
+          html: '<span class="supporter-time-label">' + label + "</span>",
+          iconSize: [8, 8], iconAnchor: [4, 4]
+        });
+        L.marker(core.pointAt(route, future.meters), { icon: futureIcon, title: label + " (geschat)", zIndexOffset: 500 })
+          .bindPopup(label + " · " + km(future.meters) + " · " + formatSpeed(prediction ? prediction.speed : speed))
+          .addTo(timeLayer);
+      }
     } catch (error) {
       status("Verwachte teampositie niet bepaald: " + error.message, true);
     }
@@ -3598,6 +3625,8 @@ globalThis.SupporterCore = (() => {
     markerLayer = L.layerGroup().addTo(map);
     predictionLayer = L.layerGroup().addTo(map);
     observationLayer = L.layerGroup().addTo(map);
+    timeLayer = L.layerGroup().addTo(map);
+    map.setView(route.points[0], 14, { animate: false });
     renderTracking();
     useTime(false);
     document.addEventListener("wcc-app-open", requestLocationOnOpen);

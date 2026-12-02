@@ -52,6 +52,26 @@ assert.equal(sup.predictLocation(forecastMetrics, new Date("2026-12-12T06:00:00Z
   "no prediction before the latest observation");
 assert.equal(sup.predictLocation([{ meters: 49000, observedAt: 0, segmentSpeed: 10, averageSpeed: 8 }],
   new Date(3600000), 50000).meters, 50000, "predictions stop at the finish");
+
+test("half-hour route positions follow observed pace through the exact finish, without duplicate finish markers", () => {
+  const now = new Date("2026-12-12T08:00:00Z");
+  const positions = sup.futurePositions(forecastMetrics, raceStart, now, 12, 42500);
+  assert.deepEqual(positions, [
+    { meters: 35000, at: now.getTime() + 30 * 60000, finish: false },
+    { meters: 40000, at: now.getTime() + 60 * 60000, finish: false },
+    { meters: 42500, at: now.getTime() + 75 * 60000, finish: true }
+  ]);
+  assert.equal(sup.futurePositions(forecastMetrics, raceStart, now, 12, 40000).length, 2);
+  assert.deepEqual(sup.futurePositions(forecastMetrics, raceStart, now, 12, 30000), []);
+});
+
+test("half-hour positions use the configured pace without observations and wait for the start", () => {
+  const positions = sup.futurePositions([], raceStart, new Date("2026-12-12T03:00:00Z"), 8, 10000);
+  assert.deepEqual(positions.map(point => point.meters), [4000, 8000, 10000]);
+  assert.equal(positions[0].at, raceStart.getTime() + 30 * 60000);
+  assert.throws(() => sup.futurePositions([], raceStart, raceStart, 0, 10000), /snelheid/);
+});
+
 const all = new Set(["P", "H", "T"]);
 assert.equal(sup.select(items, parts[0], all, false).length, 2);
 assert.equal(sup.select(items, parts[0], new Set(["A"]), true).length, 1, "strandopgangen blijven zichtbaar met openingstijdenfilter");
@@ -155,6 +175,7 @@ function supporterAppHarness(stored = [], href = "https://example.test/supporter
   elements.speed.value = "10";
   const storage = new Map([["wcc-route-observations-v1", JSON.stringify(stored)]]);
   const groups = [], maps = [], events = {}, focused = [];
+  const parkingCheckbox = { checked: true, dataset: { facilityKind: "P" } };
   let gpsRequests = 0;
   const marker = (point, options) => ({
     point, options, bindPopup() { return this; }, bindTooltip(text) { this.tooltip = text; return this; },
@@ -173,7 +194,8 @@ function supporterAppHarness(stored = [], href = "https://example.test/supporter
     window: { setInterval() {}, confirm: () => true },
     document: {
       getElementById(id) { assert.ok(elements[id], "Missing UI element: " + id); return elements[id]; },
-      querySelector: () => node(), querySelectorAll: () => [],
+      querySelector: () => node(),
+      querySelectorAll: selector => selector.startsWith("[data-facility-kind]") ? [parkingCheckbox] : [],
       createElement: () => node(), createTextNode: text => node(text),
       addEventListener(type, handler) { (events[type] ??= []).push(handler); }
     },
@@ -202,7 +224,11 @@ function supporterAppHarness(stored = [], href = "https://example.test/supporter
         const map = {
           id, layers: [], attributionControl: { addAttribution() {} },
           getSize: () => ({ x: 400, y: 600 }), getZoom: () => 12,
-          getBounds: () => ({ contains: point => point[1] === 4 }), latLngToContainerPoint: () => ({ x: 200, y: 300 }),
+          getBounds() {
+            assert.ok(this.center, "the map needs an initial view before rendering predictions");
+            return { contains: point => point[1] === 4 };
+          },
+          latLngToContainerPoint: () => ({ x: 200, y: 300 }),
           fitBounds() {}, setView(point) { this.center = point; }, invalidateSize() {}
         };
         maps.push(map); return map;
@@ -274,6 +300,24 @@ test("facility passage times use the same observed pace as the team marker", () 
     { id: "second", name: "Laatste", meters: 32000, observedAt: "2026-12-12T06:30:00Z" }
   ]);
   assert.match(h.elements.list.textContent, /team ± 08:37/);
+});
+
+test("the supporter map renders half-hour labels until the finish and replaces them on a time change", () => {
+  const h = supporterAppHarness(receivedLocations);
+  assert.equal(h.groups[3].layers.length, 12);
+  assert.equal(h.groups[3].layers[0].options.title, "~09:00 (geschat)");
+  assert.equal(h.groups[3].layers.at(-1).options.title, "Finish ~14:30 (geschat)");
+  assert.deepEqual(Array.from(h.groups[3].layers[0].point), [52.45, 4]);
+  h.events["wcc-time-change"][0]();
+  assert.equal(h.groups[3].layers.length, 12, "refreshing does not duplicate the time labels");
+});
+
+test("changing supporter options updates the forecast without an extra map-updated notice", () => {
+  const h = supporterAppHarness(receivedLocations);
+  h.elements["expected-place"].value = "30";
+  h.elements["location-options-form"].onsubmit({ preventDefault() {} });
+  assert.match(h.elements["team-prediction"].textContent, /Geschat over 30 min · km 45,0/);
+  assert.equal(h.elements.status.textContent, "");
 });
 
 const start = new Date("2026-12-12T03:30:00Z");

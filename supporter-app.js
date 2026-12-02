@@ -11,7 +11,7 @@
   const beachKey = "wcc-beach-plan-v1";
   const colors = { P: "#1565c0", H: "#f2620d", T: "#2e7d32", A: "#7b1fa2" };
   const active = new Set(["P"]);
-  let map, markerLayer, predictionLayer, observationLayer, hereMarker, herePosition;
+  let map, markerLayer, predictionLayer, observationLayer, timeLayer, hereMarker, herePosition;
   let segmentIndex = 0;
   let latestMetrics = [], forecastMinutes = 0, focusTarget = "team", selectedFacilityPlace = null;
   let observations = [], storageError = null;
@@ -226,7 +226,6 @@
     } else {
       useTime(false);
     }
-    status("Kaart bijgewerkt.");
   }
   function formatSpeed(speed) {
     if (!(speed > 0) || !Number.isFinite(speed)) return speed.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " km/u";
@@ -256,6 +255,7 @@
     $("team-prediction").textContent = text;
     $("team-prediction").hidden = !prediction;
     if (predictionLayer) predictionLayer.clearLayers();
+    if (timeLayer) timeLayer.clearLayers();
     if (!predictionLayer) return;
     try {
       const current = currentEventTime();
@@ -303,6 +303,17 @@
           permanent: true, direction: tooltipDirection(map, point, "top"), className: "wcc-position-label"
         })
         .bindPopup(markerText).addTo(predictionLayer);
+      for (const future of sup.futurePositions(latestMetrics, start, targetTime, speed, route.total)) {
+        const label = (future.finish ? "Finish " : "") + "~" + clock(new Date(future.at));
+        const futureIcon = L.divIcon({
+          className: "supporter-time-icon",
+          html: '<span class="supporter-time-label">' + label + "</span>",
+          iconSize: [8, 8], iconAnchor: [4, 4]
+        });
+        L.marker(core.pointAt(route, future.meters), { icon: futureIcon, title: label + " (geschat)", zIndexOffset: 500 })
+          .bindPopup(label + " · " + km(future.meters) + " · " + formatSpeed(prediction ? prediction.speed : speed))
+          .addTo(timeLayer);
+      }
     } catch (error) {
       status("Verwachte teampositie niet bepaald: " + error.message, true);
     }
@@ -490,6 +501,8 @@
     markerLayer = L.layerGroup().addTo(map);
     predictionLayer = L.layerGroup().addTo(map);
     observationLayer = L.layerGroup().addTo(map);
+    timeLayer = L.layerGroup().addTo(map);
+    map.setView(route.points[0], 14, { animate: false });
     renderTracking();
     useTime(false);
     document.addEventListener("wcc-app-open", requestLocationOnOpen);

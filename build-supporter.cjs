@@ -105,7 +105,7 @@ ${appJs}</script>
 </html>
 `;
 const style = `<style id="supporter-style">
-#map { height: min(68vh, 600px); min-height: 360px; }
+#map { height: min(60vh, 640px); height: min(60dvh, 640px); min-height: 420px; max-height: none; }
 #location-options-dialog { width: min(520px, calc(100% - 24px)); max-width: min(520px, calc(100% - 24px)); }
 #location-options-form { display: grid; gap: 8px; max-height: 72vh; overflow-y: auto; }
 #location-options-form fieldset { display: grid; gap: 6px; margin: 4px 0; }
@@ -127,6 +127,8 @@ const style = `<style id="supporter-style">
 .leaflet-container .wcc-position-label { box-sizing: border-box; max-width: min(125px, calc((100vw - 64px) / 2)); white-space: normal; overflow-wrap: anywhere; text-align: center; font-weight: 400; }
 .supporter-prediction-icon { border: 0; background: transparent; }
 .supporter-prediction-marker { box-sizing: border-box; display: grid; place-items: center; width: 32px; height: 32px; border: 3px solid #fff; border-radius: 50%; background: #7b1fa2; color: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.45); font: 700 21px/1 Arial, sans-serif; }
+.supporter-time-icon { box-sizing: border-box; border: 1px solid var(--cp-surface); border-radius: 50%; background: var(--cp-accent); }
+.supporter-time-label { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); padding: 2px 4px; border: 1px solid var(--cp-border-strong); border-radius: 4px; background: var(--cp-surface); color: var(--cp-text); font: 600 12px "Segoe UI", sans-serif; white-space: nowrap; }
 .tracker-results { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
 .tracker-results button { width: 100%; text-align: left; }
 .tracker-search input { width: 100%; min-height: 44px; }

@@ -2418,7 +2418,7 @@ globalThis.WccShell = (() => {
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="wcc-version" content="9062e1a2af3f">
+<meta name="wcc-version" content="2a19c2361a5f">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -3300,7 +3300,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const riskSegments = [
       { title: "Zandmotor · vaak nauwelijks fietsbaar", fromMeters: 9500, toMeters: 14500, source: "officieel", note: "Circa vijf kilometer mul strand, vrijwel onfietsbaar ongeacht het getij." },
       { title: "Camperduin/Hondsbossche Zeewering · mul zand", from: [52.715, 4.637], to: [52.75, 4.65], source: "officieel", note: "Fietsen is hier vaak onbegonnen werk, ongeacht het getij." },
-      { title: "Petten–Julianadorp · zacht zand en vloedrisico", from: [52.765, 4.66], to: [52.89, 4.73], source: "clinic", note: "Houd na Petten rekening met mulle stukken, wind, vermoeidheid en opkomend water. Controleer het strand ter plaatse en spreek af waar loper en fietser elkaar weer treffen." }
+      { title: "Petten–Julianadorp · zacht zand en vloedrisico", from: [52.765, 4.66], to: [52.89, 4.73], source: "clinic", note: "Houd na Petten rekening met mulle stukken, wind, vermoeidheid en opkomend water." }
     ];
     let route, places, demoAccesses, allAccesses, projectedAccesses = [], beachSections = [], nearbyLayer, plan = [], overrides = {}, selected = 1, map, routeLayer, initialLayer, switchLayer, accessLayer, positionLayer, meetingLayer, insightLayer, hazards = { segments: [] }, positionMeters = null, positionSource = "tijdsschatting", positionMoment = null, ride = null, request, manual = false;
     const storageKey = () => "wcc-plan:" + JSON.stringify([route.name, route.points.length, route.points[0], route.points.at(-1), route.total]);
@@ -3424,7 +3424,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           popup.append(element("strong", segment.title));
           popup.append(element("p", "GPX-km " + km(start.meters) + "–" + km(end.meters) + " · verwachte passage " +
             formatClock(passageTime(start.meters, schedule)) + "–" + formatClock(passageTime(end.meters, schedule)) + ". " + segment.note));
-          popup.append(element("small", "Bron: " + segment.source + ". De markering is een benadering, geen live zandmeting."));
           shape.bindPopup(popup).addTo(insightLayer);
           WccShell.addZoneBoundary(insightLayer, start.point);
           WccShell.addZoneBoundary(insightLayer, end.point);

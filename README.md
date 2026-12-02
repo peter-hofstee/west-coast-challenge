@@ -315,7 +315,8 @@ Dit is geen automatische LiveTrack/Garmin-koppeling.
    gemarkeerd, met horizontale stippellijntjes aan begin en eind; er lopen geen
    stippen meer in de lengterichting over deze trajecten.
    De risicokleuren blijven behouden. Route-instructies zijn direct geformuleerd;
-   bronvermelding staat los van de aanwijzing.
+   de pop-ups bij zware trajecten tonen alleen traject, passagetijden en korte
+   terreininformatie, zonder algemene controle-/afspraaktekst of bronregel.
    Vast mul strand is rood, controletrajecten/hoogwatermarge oranje en
    parcoursomleggingen blauw. Zonder getijgegevens wordt geen groene indicatie gegeven.
    Het menu toont alleen navigatie, noodnummers, teamtempo en de doneerlink;

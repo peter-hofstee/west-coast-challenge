@@ -1335,8 +1335,7 @@ globalThis.WccShell = (() => {
   const apps = {
     strandadvies: { name: "Voorbereiden", file: "strandknelpunten.html", role: "supporter" },
     wisselplanner: { name: "Onderweg", file: "index.html", role: "deelnemer" },
-    supporter: { name: "Waar zijn ze?", file: "supporter.html", role: "supporter", view: "they" },
-    "supporter-location": { name: "Waar ben ik?", file: "supporter.html", role: "supporter", view: "me" }
+    supporter: { name: "Supporters", file: "supporter.html", role: "supporter" }
   };
   const roleKey = "wcc-role-v1", layerKey = "wcc-map-layer-v4", speedKey = "wcc-team-speed-v1", aboutKey = "wcc-about-seen-v1", courseKey = "wcc-course-v1", keptObservationsKey = "wcc-observations-kept";
   // Official parcours: the half challenge starts 11:00 at Sea You (Noordpier, Velsen-Noord), projected on route-km 68,97.
@@ -1476,7 +1475,6 @@ globalThis.WccShell = (() => {
     url.searchParams.set("wcc-open", "1");
     url.searchParams.set("wcc-layer", layer);
     url.searchParams.set("wcc-role", role);
-    if (apps[id].view) url.searchParams.set("wcc-view", apps[id].view);
     const theme = new URL(href).searchParams.get("scoutTheme");
     if (theme === "light" || theme === "dark") url.searchParams.set("scoutTheme", theme);
     return url.href;
@@ -1564,19 +1562,19 @@ globalThis.WccShell = (() => {
     const progress = meters / total, remaining = total - meters, minimum = course().speedMin;
     let lines;
     if (remaining <= 5000) {
-      lines = ["De laatste kilometers, kom maar op!", "Den Helder komt nu wel heel dichtbij!", "Nog even doorbijten, de finish lonkt!"];
+      lines = ["De finish ruikt dichtbij. Of zijn wij dat?", "Nog even doorbijten, daarna alleen nog bankhangen!", "Den Helder, zet de stoelen maar klaar. Opstaan doen we morgen wel."];
     } else if (progress >= .75) {
-      lines = ["Het schiet al op!", "De finish komt steeds dichterbij!", "Al een heel eind in de benen!"];
+      lines = ["Het schiet al op! Onze benen tellen inmiddels dubbel.", "Het laatste kwart! Helaas geen korting op de kilometers.", "De finish lonkt. Onze benen doen alsof ze niets horen."];
     } else if (progress < .2) {
-      lines = ["Op naar Den Helder!", "Nog een heel eind, maar we zijn onderweg!", "Het avontuur langs de kust is begonnen!"];
+      lines = ["Op naar Den Helder! Het leek op de kaart een stuk korter.", "Nog een heel eind. Gelukkig hebben we sterke verhalen mee.", "We zijn onderweg! Terug naar bed telt zeker niet als wissel?"];
     } else if (speed < minimum + 1) {
-      lines = ["Geen recordtempo, wel karakter.", "Rustig tempo, we blijven gaan!", "Niet zo snel, wel onverstoorbaar."];
+      lines = ["Geen recordtempo, wel sterke verhalen.", "We sparen energie. Al best een tijdje, eigenlijk.", "De slakken halen nog niet in. Denken we."];
     } else if (speed >= minimum + 3) {
-      lines = ["De vaart zit erin!", "Lekker op tempo langs de kust!", "We hebben de smaak te pakken!"];
+      lines = ["De vaart zit erin! Wie heeft de rem meegenomen?", "Lekker op tempo! Hopelijk hebben onze benen de memo ook gehad.", "We gaan als een speer. Eentje met zand in de schoenen."];
     } else if (progress >= .5) {
-      lines = ["De helft zit erop, we gaan door!", "De helft ligt achter ons!", "De tweede helft is begonnen!"];
+      lines = ["De helft zit erop! Nu alleen die andere helft nog even.", "Over de helft! Ons enthousiasme wel, onze benen twijfelen.", "De tweede helft is begonnen. Helaas zonder rust in de kleedkamer."];
     } else {
-      lines = ["Kilometer voor kilometer komen we er!", "De kust is lang, ons doorzettingsvermogen ook!", "We pakken ze één voor één, die kilometers!"];
+      lines = ["Kilometer voor kilometer. Een taxi was sneller, maar telt niet.", "De kust is lang. Dat hadden ze er best even bij mogen zeggen.", "Zand genoeg. Nu nog iemand die koffie komt brengen."];
     }
     const key = "wcc-share-variant-v1", previous = read(key, ["0", "1", "2"]);
     const choices = lines.map((_, index) => index).filter(index => String(index) !== previous);
@@ -1598,22 +1596,23 @@ globalThis.WccShell = (() => {
     const km = meters => (meters / 1000).toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
     let update = "🏃 De West Coast Challenge: om " + clock(at) + " zijn we " +
       (place.meters <= 2000 ? "bij " : "in de buurt van ") + place.name + ".";
+    let details;
     if (projected.gap <= Math.max(150, Math.min(500, coords.accuracy * 2))) {
       const remaining = route.total - projected.meters;
       const speed = teamSpeed(10);
       const finish = at + remaining / (speed * 1000) * 3600000;
-      update += " " + sharedLocationMood(projected.meters, route.total, speed) +
-        " We hebben " + km(projected.meters) + " afgelegd, nog " + km(remaining) +
+      update += " " + sharedLocationMood(projected.meters, route.total, speed);
+      details = "We hebben " + km(projected.meters) + " afgelegd, nog " + km(remaining) +
         " te gaan. Verwachte finishtijd: ~" + clock(finish) + ".";
     } else {
       const fromStart = planner.distance(route.points[0], point);
       const toFinish = planner.distance(point, route.points.at(-1));
       const finish = at + toFinish / (teamSpeed(10) * 1000) * 3600000;
-      update += " Vanaf de start: " + km(fromStart) + " hemelsbreed. Nog tot de finish: " +
+      details = "Vanaf de start: " + km(fromStart) + " hemelsbreed. Nog tot de finish: " +
         km(toFinish) + " hemelsbreed. Verwachte finishtijd: ~" + clock(finish) + " (op basis van hemelsbrede afstand).";
     }
-    return [update,
-      "📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:", link].join("\n");
+    return [update, details,
+      "📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:\n" + link].join("\n\n");
   }
   function openSection(section) {
     if (typeof section !== "string" || !/^[a-z-]+$/.test(section)) throw new Error("Onbekend knelpunt.");
@@ -2305,7 +2304,7 @@ globalThis.WccShell = (() => {
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="wcc-version" content="e7fab8a0691e">
+<meta name="wcc-version" content="9a8c75961b80">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -2342,8 +2341,7 @@ globalThis.WccShell = (() => {
           <button type="button" data-wcc-choice="wisselplanner"><strong>Onderweg</strong><small>Volgende wissel, opgang en navigatie</small></button>
           <button class="wcc-share-location" type="button" data-wcc-share-location aria-label="Deel onze locatie via WhatsApp" title="Deel onze locatie via WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.5-4.8A9 9 0 1 1 21 11.5Z"/><path d="m8 7 2 3-1 1c1 2 2 3 4 4l1-1 3 1c0 2-1 3-3 2-4-1-7-4-8-7 0-2 0-3 2-3Z"/></svg></button>
         </div>
-        <button type="button" data-wcc-choice="supporter" data-wcc-only="supporter" hidden><strong>Waar zijn ze?</strong><small>Passages, tempo en verwachte finish</small></button>
-        <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
+        <button type="button" data-wcc-choice="supporter" data-wcc-only="supporter" hidden><strong>Supporters</strong><small>Het team, jouw locatie en ontmoetingsplekken</small></button>
       </div>
       <section class="wcc-home-speed" aria-label="Verwachte teamsnelheid">
         <input id="wcc-home-speed" type="range" min="8" max="15" step="0.1" value="10" aria-label="Verwachte teamsnelheid">

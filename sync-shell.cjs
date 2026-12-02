@@ -68,8 +68,7 @@ const startupCopy = `<div class="startup-copy">
           <button type="button" data-wcc-choice="wisselplanner"><strong>Onderweg</strong><small>Volgende wissel, opgang en navigatie</small></button>
           <button class="wcc-share-location" type="button" data-wcc-share-location aria-label="Deel onze locatie via WhatsApp" title="Deel onze locatie via WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.5-4.8A9 9 0 1 1 21 11.5Z"/><path d="m8 7 2 3-1 1c1 2 2 3 4 4l1-1 3 1c0 2-1 3-3 2-4-1-7-4-8-7 0-2 0-3 2-3Z"/></svg></button>
         </div>
-        <button type="button" data-wcc-choice="supporter" data-wcc-only="supporter" hidden><strong>Waar zijn ze?</strong><small>Passages, tempo en verwachte finish</small></button>
-        <button type="button" data-wcc-choice="supporter-location" data-wcc-only="supporter" hidden><strong>Waar ben ik?</strong><small>Voorzieningen, parkeren en strandopgangen</small></button>
+        <button type="button" data-wcc-choice="supporter" data-wcc-only="supporter" hidden><strong>Supporters</strong><small>Het team, jouw locatie en ontmoetingsplekken</small></button>
       </div>
       <section class="wcc-home-speed" aria-label="Verwachte teamsnelheid">
         <input id="wcc-home-speed" type="range" min="8" max="15" step="0.1" value="10" aria-label="Verwachte teamsnelheid">

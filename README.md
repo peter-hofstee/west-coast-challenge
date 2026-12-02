@@ -23,7 +23,7 @@ onderdelen krijgen geen extra kader of automatische focus. De startpagina wacht 
 Strijders zien **Voorbereiden** (knelpunten, hoogwater en opgangen per stuk;
 `strandknelpunten.html`) en **Onderweg** (volgende wissel, opgang en navigatie;
 `index.html`); Supporters zien alleen
-**Waar zijn ze?**.
+**Supporters**: het team, jouw locatie en ontmoetingsplekken op één kaart.
 Een onderdeel openen verandert je rolkeuze niet. Bij wisselen tussen lokale
 HTML-bestanden wordt de rol via `wcc-role` overgedragen, bewaard en vervolgens
 uit de URL verwijderd, net als de kaartlaag. De website-URL en donatielink staan
@@ -54,7 +54,7 @@ Positie en tijd staan in het URL-fragment: de verkortingsdienst krijgt alleen de
 vaste app-link, niet de coördinaten. De browser neemt het fragment mee naar de app.
 Een zelf gehoste kopie blijft rechtstreeks naar de eigen supporterpagina linken.
 Wie de link opent komt als Supporter in
-**Waar zijn ze?**; de positie wordt op de route gezet en met de tijd van het delen als
+**Supporters**; de positie wordt op de route gezet en met de tijd van het delen als
 waarneming **Gedeelde GPS-locatie** toegevoegd (eenmalig per tijdstip). Ligt de positie te ver
 van de route of voor de start, dan meldt de app dat en voegt niets toe.
 Eventuele locatietoestemming blijft nodig; de ontvanger kiezen en verzenden doe je in WhatsApp.
@@ -65,7 +65,7 @@ met het tijdstip, de dichtstbijzijnde plaats, afgelegde kilometers,
 resterende afstand en verwachte finish op basis van de ingestelde teamsnelheid
 (zonder stops). Daarna volgt **📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek
 in de app:** met één korte link.
-Op de route komt er één korte, afwisselende aanmoediging bij, passend bij de
+Op de route komt er één korte, humoristische en afwisselende zin bij, passend bij de
 voortgang en dezelfde ingestelde teamsnelheid als de finishberekening.
 De laatste 5 km krijgen voorrang, daarna het laatste kwart, de eerste 20%,
 een rustig of vlot tempo en de overige voortgang. Rustig is onder 9 km/u
@@ -78,7 +78,8 @@ De GPS-positie bepaalt de afstanden, niet de simulatieklok. Buiten de route deel
 het bericht de hemelsbrede afstand vanaf de start naar het GPS-punt en van het
 GPS-punt naar de finish, expliciet als hemelsbreed (geen berekende looproute).
 Ook dan staat de verwachte finishtijd erbij, met de vermelding dat deze op de
-hemelsbrede afstand is gebaseerd. Het bericht bevat geen lege regels.
+hemelsbrede afstand is gebaseerd. Twee witregels verdelen het bericht in drie
+alinea's: locatie met humor, afstand met finish en de aanmoediging met app-link.
 Op de route wordt de finish geschat vanaf het echte deeltijdstip, ook voor de
 wedstrijddag. Er staan geen testmeldingen in het bericht en er wordt geen afbeelding meegestuurd.
 De hamburgerknop opent het menu in alle onderdelen. De **Home**-knop links opent
@@ -142,7 +143,7 @@ Iedere kaart heeft rechtsboven een knop met hoekpijlen: **Vergroot kaart** vult
 het scherm, **Verklein kaart** herstelt de gewone weergave. Ook Escape sluit de
 grote kaart. Dit werkt zonder de native fullscreen-API, ook op iPhone/iPad.
 Bij openen of opnieuw richten staat de loper-markering linksonder, met maximaal
-8 km route vooruit in beeld. Bij **Waar ben ik?** blijft ook jouw GPS-punt zichtbaar;
+8 km route vooruit in beeld. Bij **Supporters** blijft ook jouw GPS-punt zichtbaar;
 de kaart zoomt zo nodig verder uit, zonder de lopers te centreren.
 Bij rechtstreeks geopende HTML-bestanden kan iedere pagina eigen browseropslag
 hebben. Daarom wordt de kaartkeuze bij het wisselen kort via de URL overgedragen
@@ -175,16 +176,20 @@ worden ingesteld met `?scoutTheme=light` of `?scoutTheme=dark`.
 
 ## Voor de supporter
 
-De supporter-startpagina biedt **Waar zijn ze?** en **Waar ben ik?**.
-**Waar zijn ze?** toont de teamposities die via gedeelde links zijn ontvangen.
-De kaart zoomt bij openen
-in op de verwachte positie vanaf de starttijd, standaard met 10 km/u. Tijdvelden
-gebruiken overal de 24-uursnotatie (`16:03`). De kop noemt de dichtstbijzijnde
-plaats bij de verwachte teampositie; de kleinere regel eronder vermeldt de
-starttijd en het ingestelde gemiddelde tempo. De kaart is hoger weergegeven.
-**Reset waarnemingen** verschijnt zodra er ontvangen posities zijn opgeslagen.
-De wisselknoppen tussen deze twee supporterweergaven staan direct onder de titelbalk.
-**Waar ben ik?** opent met een grotere kaart en standaard alleen parkeerplaatsen.
+De supporter-startpagina biedt één scherm **Supporters** met één kaart voor de
+laatste ontvangen teamlocatie, de geschatte teampositie en jouw eigen locatie.
+De laatste update wordt met tijdstip, plaats, afgelegde en resterende afstand en
+geschatte finish getoond. Alleen het nieuwste ontvangen punt staat op de kaart;
+oudere punten blijven onzichtbaar bewaard voor de tempoberekening. Er is geen
+zichtbare geschiedenis, verwijderknop per punt of gewone resetknop. Alleen bij
+onleesbare opslag verschijnt onder Instellingen een herstelknop om die opslag te wissen.
+Oude links met `wcc-view=me` of `wcc-view=they` openen hetzelfde gecombineerde scherm.
+De kaart richt zich bij openen op het team op het huidige tijdstip; jouw GPS-punt
+blijft ook zichtbaar. Zonder waarnemingen wordt de positie vanaf de starttijd en
+het ingestelde tempo geschat, standaard 10 km/u. Tijdvelden gebruiken overal de
+24-uursnotatie (`16:03`). De kop noemt de dichtstbijzijnde plaats bij de geschatte
+teampositie; de kleinere regel eronder noemt de schattingsbasis.
+Standaard zijn alleen parkeerplaatsen ingeschakeld.
 Parkeren betreft autoparkeerplaatsen volgens OSM. Plekken met een bekend verbod voor
 auto's, beperkte toegang (prive, klanten of vergunning), uitsluitend fiets- of
 motorplaatsen en nul autoplekken worden niet aangeboden. Expliciete autotoegang
@@ -211,23 +216,21 @@ loperspositie uitgesloten. Dit filter wordt met de schatting bijgewerkt.
 De OSM-bronvermelding staat compact bij de kaart, niet in een aparte tekstbalk.
 Na het ophalen van je GPS toont de kaart ook de verwachte
 loperspositie, met de hemelsbrede afstand tussen jou en het team. De kop noemt
-de dichtstbijzijnde plaats voor jouw GPS-locatie; de kleinere regel eronder noemt
-de verwachte plaats van de lopers met `~`, het tijdstip en de schattingsbasis.
-Op beide kaarten staat de vermoedelijke loperspositie met een vraagteken; vóór
+de dichtstbijzijnde plaats voor de geschatte teampositie. De kaart toont je eigen
+positie als **Jij bent hier** en de ontvangen locatie als **Laatste update**.
+De geschatte loperspositie staat met een vraagteken op de kaart; vóór
 de wedstrijddag gebruikt de voorspelling de huidige lokale kloktijd op de
 wedstrijddag. Vóór de start staat de markering op de startpositie. Het is een
 schatting, geen GPS-waarneming.
 
 Waarnemingen worden op het dichtstbijzijnde punt van de GPX-route geprojecteerd,
-in `wcc-route-observations-v1` lokaal opgeslagen en kunnen per punt met een
-kruisje of in één keer met **Reset waarnemingen** worden verwijderd. De lijst
-toont tempo sinds de vorige waarneming en het gemiddelde sinds de start. Na een
+in `wcc-route-observations-v1` lokaal opgeslagen. Na een
 waarneming kan de actuele positie worden geschat met het tempo van het laatste
 traject; met één waarneming gebruikt de app het gemiddelde sinds de start. De
 schatting stopt bij de finish en verschijnt alleen nadat de waarnemingstijd is
 verstreken.
 
-**Waar ben ik?** toont voorzieningen, parkeerplaatsen en strandopgangen in het
+**Supporters** toont voorzieningen, parkeerplaatsen en strandopgangen in het
 gekozen routedeel. Bij het openen vraagt de browser om de actuele GPS-locatie; de
 kaart blijft gericht op de verwachte teampositie en toont daarnaast je eigen
 locatie. **Bij mijn locatie** centreert de kaart desgewenst op jou. Zonder
@@ -239,8 +242,9 @@ het dichtst bij de route ligt blijft staan.
 
 Waarnemingen blijven alleen in de lokale browser opgeslagen en synchroniseren
 niet met andere supporters of apparaten. De eigen locatie wordt alleen opgehaald
-na de toestemmingsvraag bij het openen van **Waar ben ik?** of na een tik op
-**Bij mijn locatie**. Dit is geen automatische LiveTrack/Garmin-koppeling.
+na de toestemmingsvraag bij het openen van **Supporters** of na een tik op
+**Bij mijn locatie**. **Bij het team** keert terug naar de schatting voor nu.
+Dit is geen automatische LiveTrack/Garmin-koppeling.
 
 ## Voor de fietser
 

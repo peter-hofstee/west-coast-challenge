@@ -30,8 +30,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
   const choices = [
     { id: "wisselplanner", role: "deelnemer" },
     { id: "strandadvies", role: "deelnemer" },
-    { id: "supporter", role: "supporter" },
-    { id: "supporter-location", role: "supporter" }
+    { id: "supporter", role: "supporter" }
   ].map(({ id, role }) => ({ ...node(), dataset: { wccChoice: id, wccOnly: role } }));
   const roles = ["deelnemer", "supporter"].map(role => ({ ...node(), dataset: { wccRole: role } }));
   const elements = { "startup-screen": screen, "menu": menu, "toggle": toggle, "startup-countdown": countdown, "wcc-home-speed": homeSpeed, "wcc-home-speed-value": homeSpeedValue, "wcc-home-finish": homeFinish, "wcc-home-time": homeTime, "wcc-home-time-value": homeTimeValue, "wcc-home-time-now": homeTimeNow, "wcc-about": node("DIALOG"), "wcc-about-open": node("BUTTON") };
@@ -119,9 +118,12 @@ test("one share click requests fresh GPS and opens WhatsApp with progress and a 
   const text = whatsapp.searchParams.get("text");
   assert.ok(text.startsWith("🏃 De West Coast Challenge: om 10:00 zijn we bij Noordwijk."));
   assert.ok(text.includes("We hebben 25,0 km afgelegd, nog 75,0 km te gaan. Verwachte finishtijd: ~17:30."));
-  assert.equal(text.includes("\n\n"), false);
-  assert.ok(text.includes("\n📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:\n"));
-  assert.ok(text.slice(0, text.indexOf("https://")).length < 330);
+  const paragraphs = text.split("\n\n");
+  assert.equal(paragraphs.length, 3);
+  assert.ok(paragraphs[0].startsWith("🏃 De West Coast Challenge:"));
+  assert.ok(paragraphs[1].startsWith("We hebben 25,0 km"));
+  assert.ok(paragraphs[2].startsWith("📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:\n"));
+  assert.ok(text.slice(0, text.indexOf("https://")).length < 400);
   const link = new URL(text.slice(text.indexOf("https://")));
   assert.equal(new URLSearchParams(link.hash.slice(1)).get("g"), "52.1,4.5,10,1797066000");
   assert.equal((text.match(/https:\/\//g) || []).length, 1);
@@ -129,13 +131,13 @@ test("one share click requests fresh GPS and opens WhatsApp with progress and a 
 
 test("sharing adds encouragement matching route progress and the planned team pace", () => {
   for (const [meters, speed, expected] of [
-    [0, 10, "Op naar Den Helder!"],
-    [50000, 10, "De helft zit erop, we gaan door!"],
-    [75000, 10, "Het schiet al op!"],
-    [95000, 8, "De laatste kilometers, kom maar op!"],
-    [30000, 8.9, "Geen recordtempo, wel karakter."],
-    [30000, 9, "Kilometer voor kilometer komen we er!"],
-    [30000, 11, "De vaart zit erin!"]
+    [0, 10, "Op naar Den Helder! Het leek op de kaart een stuk korter."],
+    [50000, 10, "De helft zit erop! Nu alleen die andere helft nog even."],
+    [75000, 10, "Het schiet al op! Onze benen tellen inmiddels dubbel."],
+    [95000, 8, "De finish ruikt dichtbij. Of zijn wij dat?"],
+    [30000, 8.9, "Geen recordtempo, wel sterke verhalen."],
+    [30000, 9, "Kilometer voor kilometer. Een taxi was sneller, maar telt niet."],
+    [30000, 11, "De vaart zit erin! Wie heeft de rem meegenomen?"]
   ]) {
     const h = sharingHarness();
     h.context.Math = Object.create(Math);
@@ -165,7 +167,7 @@ test("successive shares vary their encouragement even after reopening the app", 
     h.shareButton.onclick();
     const text = new URL(h.context.location.assigned).searchParams.get("text");
     assert.notEqual(text, previous);
-    assert.equal(text.includes("\n\n"), false);
+    assert.equal(text.split("\n\n").length, 3);
     previous = text;
     values = Object.fromEntries(h.storage);
   }
@@ -183,7 +185,7 @@ test("off-route GPS shares distances from the start and to the finish as straigh
   assert.ok(text.includes("in de app:\nhttps://"));
   assert.ok(!text.includes("afgelegd"));
   assert.ok(text.includes("Verwachte finishtijd: ~21:00 (op basis van hemelsbrede afstand)."));
-  assert.equal(text.includes("\n\n"), false);
+  assert.equal(text.split("\n\n").length, 3);
   assert.ok(!text.includes("test"));
 });
 
@@ -309,19 +311,18 @@ test("startup waits for a choice; the toggle only saves the role and Home stays 
   assert.equal(h.context.location.assigned, undefined);
 });
 
-test("supporter home offers Waar zijn ze? and Waar ben ik?", () => {
+test("supporter home offers one combined Supporters screen", () => {
   const h = harness({ "wcc-role-v1": "supporter" }, "file:///C:/wcc/supporter.html");
   h.shell.init("supporter", "menu", "toggle");
   assert.equal(h.choices[0].hidden, true);
   assert.equal(h.choices[1].hidden, true);
   assert.equal(h.choices[2].hidden, false);
-  assert.equal(h.choices[3].hidden, false);
+  assert.equal(h.choices.length, 3);
   assert.equal(h.choices[2].classList.values.recommended, undefined, "no highlighted frame");
   h.roles[0].onclick();
   assert.equal(h.choices[0].hidden, false);
   assert.equal(h.choices[1].hidden, false);
   assert.equal(h.choices[2].hidden, true);
-  assert.equal(h.choices[3].hidden, true);
   assert.equal(h.storage.get("wcc-role-v1"), "deelnemer");
   const reopened = harness(Object.fromEntries(h.storage), "file:///C:/wcc/supporter.html");
   reopened.shell.init("supporter", "menu", "toggle");
@@ -443,13 +444,13 @@ test("self-hosted apps keep sharing directly to their own supporter page", () =>
   assert.equal(link.hash, "");
 });
 
-test("Waar ben ik? opens the supporter locations view", () => {
+test("Supporters opens the combined map without selecting a separate view", () => {
   const h = harness({ "wcc-role-v1": "supporter" }, "file:///C:/wcc/supporter.html");
-  h.shell.init("supporter", "menu", "toggle");
-  h.choices[3].onclick();
+  h.shell.init("wisselplanner", "menu", "toggle");
+  h.choices[2].onclick();
   const url = new URL(h.context.location.assigned);
   assert.equal(url.pathname, "/C:/wcc/supporter.html");
-  assert.equal(url.searchParams.get("wcc-view"), "me");
+  assert.equal(url.searchParams.has("wcc-view"), false);
 });
 
 test("opening an app preserves the explicitly selected role", () => {
@@ -572,7 +573,7 @@ test("opening another app defaults to the street map rather than transferring th
   assert.equal(new URL(h.context.location.assigned).searchParams.get("wcc-layer"), "kaart");
 });
 
-test("changing imagery synchronizes both supporter maps", () => {
+test("changing imagery synchronizes registered maps", () => {
   const h = harness({ "wcc-map-layer-v4": "luchtfoto" }), maps = [];
   h.context.L = {
     tileLayer() {

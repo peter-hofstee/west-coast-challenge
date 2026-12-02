@@ -25,26 +25,15 @@ supporterData.items.push(...accesses);
 const coreJs = read("supporter-core.js"), appJs = read("supporter-app.js");
 const supporterDataJson = JSON.stringify(supporterData);
 if (/<\/script/i.test(supporterDataJson + places.replace(/<\/script>$/, "") + coreJs + appJs)) throw new Error("Supporterbron bevat een script-einde.");
-const prefix = beach.slice(0, cut).replace("<title>Voorbereiden - West Coast Challenge</title>", "<title>Waar zijn ze? - West Coast Challenge</title>");
+const prefix = beach.slice(0, cut).replace("<title>Voorbereiden - West Coast Challenge</title>", "<title>Supporters - West Coast Challenge</title>");
 const body = `${header}
   <main inert>
-    <div class="supporter-views" role="group" aria-label="Supporterweergave">
-      <button id="show-tracking" type="button" aria-pressed="true">Waar zijn ze?</button>
-      <button id="show-location" type="button" aria-pressed="false">Waar ben ik?</button>
-    </div>
     <p id="status" role="status" aria-live="polite"></p>
-    <section id="tracking-view" class="panel" aria-label="Waar zijn ze?">
-      <h2 id="tracking-title">Waar zijn ze?</h2>
+    <section class="panel" aria-label="Supporters">
+      <h2 id="tracking-title">Supporters</h2>
       <p id="tracking-basis" class="muted tracking-basis"></p>
-      <div id="tracker-map"></div>
-      <p id="tracking-summary" class="muted" aria-live="polite"></p>
-      <ol id="observations" class="tracker-observations"></ol>
-      <button id="reset-observations" class="tracker-reset" type="button" hidden>Reset waarnemingen</button>
-    </section>
-    <section id="location-view" class="panel" hidden aria-label="Waar ben ik?">
-      <h2 id="location-title">Waar ben ik?</h2>
-      <p id="location-basis" class="muted tracking-basis"></p>
       <div id="map"></div>
+      <p id="tracking-summary" class="muted" aria-live="polite"></p>
       <p id="team-prediction" class="tracker-summary" hidden aria-live="polite"></p>
       <button id="open-location-options" class="observation-open" type="button">Kies tijd, plaats en faciliteiten</button>
       <div class="actions">
@@ -52,9 +41,9 @@ const body = `${header}
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
           <span>Bij mijn locatie</span>
         </button>
-        <button id="use-time" class="supporter-action" type="button" aria-label="Bij verwacht tijdstip">
+        <button id="use-time" class="supporter-action" type="button" aria-label="Bij het team">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span>Bij verwacht tijdstip</span>
+          <span>Bij het team</span>
         </button>
       </div>
       <p id="focus-note" class="muted" role="status"></p>
@@ -105,9 +94,10 @@ const body = `${header}
         <label>Starttijd<input id="time" class="time-24h" type="text" inputmode="text" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" value="04:30" required></label>
         <label>Teamsnelheid (km/u)<input id="speed" type="number" min="1" max="30" step=".1" value="10"></label>
       </div>
+      <button id="reset-observations" type="button" hidden>Wis onleesbare locatiegegevens</button>
     </details>
   </dialog>
-  <script>WccShell.init(new URLSearchParams(location.search).get("wcc-view") === "me" ? "supporter-location" : "supporter","settings-dialog","open-settings");</script>
+  <script>WccShell.init("supporter","settings-dialog","open-settings");</script>
   ${route}
   ${places}
   <script id="supporter-data" type="application/json">${supporterDataJson}</script>
@@ -122,11 +112,6 @@ ${appJs}</script>
 `;
 const style = `<style id="supporter-style">
 #map { height: min(68vh, 600px); min-height: 360px; }
-#tracker-map { height: min(60vh, 520px); min-height: 320px; }
-#tracker-map { margin: 0 0 12px; }
-.supporter-views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px auto; width: min(460px, calc(100% - 24px)); }
-.supporter-views button[aria-pressed="true"] { border-color: var(--cp-accent); background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
-#tracking-view[hidden], #location-view[hidden] { display: none; }
 #location-options-dialog { width: min(520px, calc(100% - 24px)); max-width: min(520px, calc(100% - 24px)); }
 #location-options-form { display: grid; gap: 8px; max-height: 72vh; overflow-y: auto; }
 #location-options-form fieldset { display: grid; gap: 6px; margin: 4px 0; }
@@ -145,14 +130,8 @@ const style = `<style id="supporter-style">
 .leaflet-container .wcc-position-label { box-sizing: border-box; max-width: min(125px, calc((100vw - 64px) / 2)); white-space: normal; overflow-wrap: anywhere; text-align: center; font-weight: 400; }
 .supporter-prediction-icon { border: 0; background: transparent; }
 .supporter-prediction-marker { box-sizing: border-box; display: grid; place-items: center; width: 32px; height: 32px; border: 3px solid #fff; border-radius: 50%; background: #7b1fa2; color: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.45); font: 700 21px/1 Arial, sans-serif; }
-.tracker-results, .tracker-observations { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
-.tracker-observations { counter-reset: observations; }
+.tracker-results { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
 .tracker-results button { width: 100%; text-align: left; }
-.tracker-observation { padding: 8px; border: 1px solid var(--cp-border); }
-.tracker-observation p { margin: 4px 0; }
-.tracker-observation .actions { display: flex; justify-content: flex-end; gap: 8px; }
-.tracker-delete { display: inline-grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 6px; }
-.tracker-delete svg { width: 20px; height: 20px; }
 .tracker-summary { display: grid; gap: 2px; padding: 5px 8px; border-left: 3px solid var(--cp-accent); background: var(--cp-surface-soft); }
 .tracker-summary p { margin: 0; }
 .tracker-overview { grid-template-columns: minmax(0, 1.5fr) minmax(150px, 1fr); gap: 8px; padding: 0; border: 0; background: transparent; }
@@ -161,7 +140,6 @@ const style = `<style id="supporter-style">
 .tracker-finish { border: 2px solid var(--cp-accent); background: var(--cp-accent); color: var(--cp-accent-fg); }
 .tracker-finish .muted { color: inherit; opacity: .85; }
 .tracker-finish strong { font-size: clamp(1.05rem, 3vw, 1.35rem); }
-.tracker-reset { margin-top: 8px; }
 .tracker-search input { width: 100%; min-height: 44px; }
 .supporter-action { display: inline-flex; align-items: center; gap: 8px; }
 .supporter-action svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

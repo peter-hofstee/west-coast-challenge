@@ -65,13 +65,13 @@ met het tijdstip, de dichtstbijzijnde plaats, afgelegde kilometers,
 resterende afstand en verwachte finish op basis van de ingestelde teamsnelheid
 (zonder stops). Daarna volgt **📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek
 in de app:** met één korte link.
-Op de route komt er één korte, humoristische en afwisselende zin bij, passend bij de
+Op de route komt er één korte, sarcastische en afwisselende zin met zelfspot bij, passend bij de
 voortgang en dezelfde ingestelde teamsnelheid als de finishberekening.
 De laatste 5 km krijgen voorrang, daarna het laatste kwart, de eerste 20%,
 een rustig of vlot tempo en de overige voortgang. Rustig is onder 9 km/u
 voor de hele of 7 km/u voor de halve; vlot is vanaf 11 respectievelijk 9 km/u.
 Dit beschrijft het ingestelde teamtempo, niet een gemeten momentane snelheid.
-Er zijn per situatie drie varianten; dezelfde variant wordt niet twee keer
+Er zijn per situatie zes varianten; dezelfde variant wordt niet twee keer
 achter elkaar gekozen, ook niet na opnieuw openen. Buiten de route blijft
 de tekst feitelijk, zonder een voortgangs- of temposlogan.
 De GPS-positie bepaalt de afstanden, niet de simulatieklok. Buiten de route deelt
@@ -214,6 +214,11 @@ alleen **Anders… kies zelf een plaats** toont de plaatszoeker langs de route.
 Daarna kun je meerdere soorten faciliteiten aanzetten. Het routedeel wordt
 automatisch bepaald; de dialoog bevat geen routedeel- of openingstijdenfilter.
 De lijst en kaart tonen alleen faciliteiten vanaf de gekozen verwachte loperspositie.
+Per vast routedeel van 5 km worden maximaal drie suggesties gekozen, met minstens
+1 km routeafstand ertussen. Binnen de gekozen filters krijgen autoparkeerplaatsen
+voorrang; de selectie zoekt spreiding aan begin, eind en midden van het routedeel.
+Voorbijgelopen suggesties verdwijnen zonder telkens een nabijgelegen alternatief
+te promoveren. De kaart en lijst gebruiken dezelfde beperkte selectie.
 Passagetijden bij die plekken gebruiken hetzelfde waargenomen tempo als de
 teamschatting; zonder waarnemingen gebruiken ze het ingestelde tempo.
 Bij een handmatig gekozen plaats worden plekken achter de huidige geschatte

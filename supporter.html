@@ -1562,21 +1562,70 @@ globalThis.WccShell = (() => {
     const progress = meters / total, remaining = total - meters, minimum = course().speedMin;
     let lines;
     if (remaining <= 5000) {
-      lines = ["De finish ruikt dichtbij. Of zijn wij dat?", "Nog even doorbijten, daarna alleen nog bankhangen!", "Den Helder, zet de stoelen maar klaar. Opstaan doen we morgen wel."];
+      lines = [
+        "De finish ruikt dichtbij. Wij ruiken inmiddels naar een waarschuwing.",
+        "Den Helder, zet de stoelen klaar. Opstaan is een probleem voor morgen.",
+        "Nog even doorbijten. Daarna laten we zelfs de afstandsbediening bezorgen.",
+        "Bijna klaar met deze vrijwillige demonstratie van slechte beslissingen.",
+        "De finish lonkt. Voor het eerst vandaag iemand die ons graag ziet aankomen.",
+        "Bijna binnen. Een staande ovatie waarderen we, maar wij blijven zitten."
+      ];
     } else if (progress >= .75) {
-      lines = ["Het schiet al op! Onze benen tellen inmiddels dubbel.", "Het laatste kwart! Helaas geen korting op de kilometers.", "De finish lonkt. Onze benen doen alsof ze niets horen."];
+      lines = [
+        "Het schiet al op! Alleen onze benen hebben dat bericht nog niet gelezen.",
+        "Het laatste kwart. We hebben om korting gevraagd. Geen reactie.",
+        "De finish lonkt. Onze benen hebben inmiddels een eigen vakbond opgericht.",
+        "Al een heel eind! Dit leek in de groepsapp echt een gezellig uitje.",
+        "Nog even en we mogen weer normaal doen. Voor zover dat ooit lukte.",
+        "Het einde komt in zicht. Ons verstand waren we bij de inschrijving al kwijt."
+      ];
     } else if (progress < .2) {
-      lines = ["Op naar Den Helder! Het leek op de kaart een stuk korter.", "Nog een heel eind. Gelukkig hebben we sterke verhalen mee.", "We zijn onderweg! Terug naar bed telt zeker niet als wissel?"];
+      lines = [
+        "We zijn onderweg! Het leek op de kaart korter. Had iemand kunnen inzoomen?",
+        "De benen zijn nog fris. Die weten blijkbaar nog niet waar we heen gaan.",
+        "Een hele kust afleggen. Vrijwillig. En we hebben er nog voor betaald ook.",
+        "Vroeg op, zand in de schoenen. De brochure had een andere sfeer.",
+        "Op naar Den Helder! Een rondje om de kerk was blijkbaar te verstandig.",
+        "We zijn begonnen. De optie om ons ziek te melden is helaas verlopen."
+      ];
     } else if (speed < minimum + 1) {
-      lines = ["Geen recordtempo, wel sterke verhalen.", "We sparen energie. Al best een tijdje, eigenlijk.", "De slakken halen nog niet in. Denken we."];
+      lines = [
+        "Geen recordtempo. We geven de finish gewoon tijd om zich voor te bereiden.",
+        "We sparen energie. Voor welke gelegenheid precies, is nog niet duidelijk.",
+        "De slakken zwaaien vriendelijk als ze ons inhalen. Sportief volkje.",
+        "Ons tempo heet tegenwoordig mindful voortbewegen. Klinkt duurder.",
+        "We lopen niet langzaam. We rekken het plezier. Zeiden we met droge ogen.",
+        "De bezemwagen vroeg net of we een beetje wilden opschieten. Ongeduldig ding."
+      ];
     } else if (speed >= minimum + 3) {
-      lines = ["De vaart zit erin! Wie heeft de rem meegenomen?", "Lekker op tempo! Hopelijk hebben onze benen de memo ook gehad.", "We gaan als een speer. Eentje met zand in de schoenen."];
+      lines = [
+        "De vaart zit erin! Kennelijk hebben we ergens koffie geroken.",
+        "We gaan als een speer. Dit gaan we straks ongetwijfeld ontkennen.",
+        "Lekker op tempo! Onze benen hebben de kleine lettertjes nog niet gelezen.",
+        "Het gaat verdacht soepel. We vertrouwen het voor geen meter.",
+        "We vliegen over het strand. Goedkoper dan Schiphol, minder beenruimte.",
+        "Tempo zat! Verstand wat minder, maar dat stond ook niet op de paklijst."
+      ];
     } else if (progress >= .5) {
-      lines = ["De helft zit erop! Nu alleen die andere helft nog even.", "Over de helft! Ons enthousiasme wel, onze benen twijfelen.", "De tweede helft is begonnen. Helaas zonder rust in de kleedkamer."];
+      lines = [
+        "De helft zit erop! Helaas is de andere helft precies even lang. Slecht geregeld.",
+        "Over de helft. We hadden toch echt een pauze en een wissel van benen besteld.",
+        "De tweede helft is begonnen. Waar is de kleedkamer met de sinaasappels?",
+        "Meer achter ons dan voor ons. Eindelijk statistiek waar we iets aan hebben.",
+        "Halverwege vonden we het nog steeds een goed idee. Sarcasme werkt prima tegen de wind.",
+        "Over de helft! Vanaf nu tellen we af. Rekenen leidt af van het zelfmedelijden."
+      ];
     } else {
-      lines = ["Kilometer voor kilometer. Een taxi was sneller, maar telt niet.", "De kust is lang. Dat hadden ze er best even bij mogen zeggen.", "Zand genoeg. Nu nog iemand die koffie komt brengen."];
+      lines = [
+        "De kust is lang. Wie dit traject heeft ontworpen, had duidelijk een auto.",
+        "Zand genoeg. Nu nog iemand met koffie en een geloofwaardig excuus om te stoppen.",
+        "Lekker uitwaaien, zeiden ze. De definitie van lekker is hier nogal rekbaar.",
+        "We betalen hiervoor, trouwens. Gewoon met echt geld. Laat dat even bezinken.",
+        "Kilometer voor kilometer. De taxi telt niet mee, hebben we extra nagevraagd.",
+        "Onze schoenen bevatten inmiddels genoeg strand om zelf entree te heffen."
+      ];
     }
-    const key = "wcc-share-variant-v1", previous = read(key, ["0", "1", "2"]);
+    const key = "wcc-share-variant-v1", previous = read(key, lines.map((_, index) => String(index)));
     const choices = lines.map((_, index) => index).filter(index => String(index) !== previous);
     const index = choices[Math.floor(Math.random() * choices.length)];
     write(key, String(index));
@@ -2340,7 +2389,7 @@ globalThis.WccShell = (() => {
 .supporter-head .muted { grid-column: 2; }
 .supporter-kind { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
 </style>
-<meta name="wcc-version" content="47c635f3e845">
+<meta name="wcc-version" content="81b74c31d0f5">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -2968,8 +3017,22 @@ globalThis.SupporterCore = (() => {
   }
   function select(items, segment, kinds, onlyKnownHours, minimumMeters = 0) {
     if (!Number.isFinite(minimumMeters) || minimumMeters < 0) throw new Error("Ongeldige loperspositie.");
-    return items.filter(item => item.projection.meters >= Math.max(segment.from, minimumMeters) && item.projection.meters < segment.to &&
+    const candidates = items.filter(item => item.projection.meters >= segment.from && item.projection.meters < segment.to &&
       kinds.has(item.k) && (!onlyKnownHours || item.k === "A" || Boolean(item.oh)));
+    const selected = [];
+    for (let from = Math.floor(segment.from / 5000) * 5000; from < segment.to; from += 5000) {
+      const section = candidates.filter(item => item.projection.meters >= from && item.projection.meters < from + 5000);
+      // Pick the start, end and middle before hiding passed stops, so nearby alternatives do not keep replacing them.
+      for (const target of [from, from + 5000, from + 2500]) {
+        const next = section.filter(item => selected.every(previous => Math.abs(item.projection.meters - previous.projection.meters) >= 1000))
+          .sort((a, b) => Number(isCarParking(b)) - Number(isCarParking(a)) ||
+            Math.abs(a.projection.meters - target) - Math.abs(b.projection.meters - target) ||
+            a.projection.meters - b.projection.meters)[0];
+        if (next) selected.push(next);
+      }
+    }
+    return selected.filter(item => item.projection.meters >= minimumMeters)
+      .sort((a, b) => a.projection.meters - b.projection.meters);
   }
   function title(item) {
     return item.n || amenityNames[item.a] || kindNames[item.k];

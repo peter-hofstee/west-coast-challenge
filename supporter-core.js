@@ -69,8 +69,22 @@ globalThis.SupporterCore = (() => {
   }
   function select(items, segment, kinds, onlyKnownHours, minimumMeters = 0) {
     if (!Number.isFinite(minimumMeters) || minimumMeters < 0) throw new Error("Ongeldige loperspositie.");
-    return items.filter(item => item.projection.meters >= Math.max(segment.from, minimumMeters) && item.projection.meters < segment.to &&
+    const candidates = items.filter(item => item.projection.meters >= segment.from && item.projection.meters < segment.to &&
       kinds.has(item.k) && (!onlyKnownHours || item.k === "A" || Boolean(item.oh)));
+    const selected = [];
+    for (let from = Math.floor(segment.from / 5000) * 5000; from < segment.to; from += 5000) {
+      const section = candidates.filter(item => item.projection.meters >= from && item.projection.meters < from + 5000);
+      // Pick the start, end and middle before hiding passed stops, so nearby alternatives do not keep replacing them.
+      for (const target of [from, from + 5000, from + 2500]) {
+        const next = section.filter(item => selected.every(previous => Math.abs(item.projection.meters - previous.projection.meters) >= 1000))
+          .sort((a, b) => Number(isCarParking(b)) - Number(isCarParking(a)) ||
+            Math.abs(a.projection.meters - target) - Math.abs(b.projection.meters - target) ||
+            a.projection.meters - b.projection.meters)[0];
+        if (next) selected.push(next);
+      }
+    }
+    return selected.filter(item => item.projection.meters >= minimumMeters)
+      .sort((a, b) => a.projection.meters - b.projection.meters);
   }
   function title(item) {
     return item.n || amenityNames[item.a] || kindNames[item.k];

@@ -131,13 +131,13 @@ test("one share click requests fresh GPS and opens WhatsApp with progress and a 
 
 test("sharing adds encouragement matching route progress and the planned team pace", () => {
   for (const [meters, speed, expected] of [
-    [0, 10, "Op naar Den Helder! Het leek op de kaart een stuk korter."],
-    [50000, 10, "De helft zit erop! Nu alleen die andere helft nog even."],
-    [75000, 10, "Het schiet al op! Onze benen tellen inmiddels dubbel."],
-    [95000, 8, "De finish ruikt dichtbij. Of zijn wij dat?"],
-    [30000, 8.9, "Geen recordtempo, wel sterke verhalen."],
-    [30000, 9, "Kilometer voor kilometer. Een taxi was sneller, maar telt niet."],
-    [30000, 11, "De vaart zit erin! Wie heeft de rem meegenomen?"]
+    [0, 10, "We zijn onderweg! Het leek op de kaart korter. Had iemand kunnen inzoomen?"],
+    [50000, 10, "De helft zit erop! Helaas is de andere helft precies even lang. Slecht geregeld."],
+    [75000, 10, "Het schiet al op! Alleen onze benen hebben dat bericht nog niet gelezen."],
+    [95000, 8, "De finish ruikt dichtbij. Wij ruiken inmiddels naar een waarschuwing."],
+    [30000, 8.9, "Geen recordtempo. We geven de finish gewoon tijd om zich voor te bereiden."],
+    [30000, 9, "De kust is lang. Wie dit traject heeft ontworpen, had duidelijk een auto."],
+    [30000, 11, "De vaart zit erin! Kennelijk hebben we ergens koffie geroken."]
   ]) {
     const h = sharingHarness();
     h.context.Math = Object.create(Math);
@@ -171,6 +171,22 @@ test("successive shares vary their encouragement even after reopening the app", 
     previous = text;
     values = Object.fromEntries(h.storage);
   }
+});
+
+test("sharing can select and restore the additional sarcastic variants without changing the layout", () => {
+  const h = sharingHarness(20, Date.UTC(2026, 11, 12, 9), { "wcc-share-variant-v1": "5" });
+  h.context.Math = Object.create(Math);
+  h.context.Math.random = () => .99;
+  h.context.navigator.geolocation = {
+    getCurrentPosition(success) { success({ coords: { latitude: 52.1, longitude: 4.5, accuracy: 10 } }); }
+  };
+  h.shell.init("supporter", "menu", "toggle");
+  h.shareButton.onclick();
+  const text = new URL(h.context.location.assigned).searchParams.get("text");
+  assert.ok(text.includes("Kilometer voor kilometer. De taxi telt niet mee, hebben we extra nagevraagd."));
+  assert.equal(h.storage.get("wcc-share-variant-v1"), "4");
+  assert.equal(text.split("\n\n").length, 3);
+  assert.ok(h.notices.every(message => !message.startsWith("Voorkeur niet geladen:")));
 });
 
 test("off-route GPS shares distances from the start and to the finish as straight-line distances", () => {

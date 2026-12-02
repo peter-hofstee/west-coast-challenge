@@ -61,13 +61,49 @@ const upcomingItems = [46700, 48300, 48800, 50000].map(meters => ({
   k: "P", projection: { meters }
 }));
 assert.deepEqual(sup.select(upcomingItems, { from: 45000, to: 50000 }, new Set(["P"]), false, 48300)
-  .map(item => item.projection.meters), [48300, 48800],
-  "alleen plekken op of na de gekozen loperspositie, binnen het routedeel");
+  .map(item => item.projection.meters), [48800],
+  "alleen geselecteerde plekken vooruit, zonder een dichtbije vervanger voor een gepasseerde plek");
 assert.deepEqual(sup.select(upcomingItems, { from: 45000, to: 50000 }, new Set(["P"]), false, 49000), [],
   "voorbijgelopen plekken verdwijnen wanneer de lopers verder zijn");
 assert.deepEqual(sup.select(upcomingItems, { from: 45000, to: 50000 }, new Set(["P"]), false, 51000), [],
   "een handmatig gekozen routedeel achter de lopers toont geen voorbijgelopen plekken");
 assert.throws(() => sup.select(upcomingItems, parts[0], new Set(["P"]), false, NaN), /loperspositie/);
+
+test("supporter suggestions are spread out, capped at three and prefer car parks within the chosen filters", () => {
+  const candidates = [
+    ...[100300, 100450, 100800, 101000, 102400, 104600, 104800]
+      .map(meters => ({ k: "P", a: "parking", projection: { meters } })),
+    ...[100100, 102500, 104900]
+      .map(meters => ({ k: "A", a: "beach_access", projection: { meters } }))
+  ];
+  const segment = { from: 100000, to: 105000 }, kinds = new Set(["P", "A"]);
+  const selection = sup.select(candidates, segment, kinds, false);
+  assert.deepEqual(selection.map(item => item.projection.meters), [100300, 102400, 104800]);
+  assert.ok(selection.every(item => sup.isCarParking(item)));
+  assert.deepEqual(sup.select(candidates, segment, kinds, false, 100500)
+    .map(item => item.projection.meters), [102400, 104800], "passed suggestions disappear without promoting a nearby duplicate");
+  assert.ok(sup.select(candidates, segment, new Set(["A"]), false).every(item => item.k === "A"),
+    "parking preference does not override the selected facility types");
+});
+
+test("real route suggestions include at most three car-accessible places per 5 km, at least 1 km apart", () => {
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const sandbox = { Math };
+  runInNewContext(html.match(/<script id="route-core">([\s\S]*?)<\/script>/)[1], sandbox);
+  const core = sandbox.RoutePlanner;
+  const route = core.prepare(JSON.parse(html.match(/<script id="embedded-route"[^>]*>([\s\S]*?)<\/script>/)[1]));
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, "supporter-data.json"), "utf8"));
+  const prepared = sup.prepare(route, core.project, data, 400);
+  for (const segment of sup.segments(route.total, 5000)) {
+    const selection = sup.select(prepared, segment, new Set(["P"]), false);
+    assert.ok(selection.length <= 3, "too many suggestions at route-km " + segment.from / 1000);
+    assert.ok(selection.every(item => sup.isCarParking(item)));
+    for (let i = 1; i < selection.length; i++) {
+      assert.ok(selection[i].projection.meters - selection[i - 1].projection.meters >= 1000);
+    }
+    if (segment.from === 100000) assert.equal(selection.length, 3, "the reported crowded section retains three useful stops");
+  }
+});
 
 assert.equal(sup.title(items[0]), "Parkeerplaats");
 assert.equal(sup.feeNote(items[0]), "Gratis, 40 plekken");

@@ -47,13 +47,18 @@ de getoonde **Onze positie** met het bijbehorende tijdstip; de home deelt het ro
 van de tijdbalk en teamsnelheid. Vanaf wedstrijddag haalt de app de huidige GPS-positie op
 en opent WhatsApp in hetzelfde tabblad, zonder pop-up of extra tabblad.
 Bij een GPS-fout blijft de app staan en wordt de fout gemeld.
-WhatsApp krijgt een compacte link naar `supporter.html` (`g=breedte,lengte,nauwkeurigheid,tijd`,
-bij lokaal openen naar de gepubliceerde site). Wie de link opent komt als Supporter in
+De vaste korte app-link is **https://is.gd/wccfanatiek** en verwijst naar de
+gepubliceerde supporterpagina. WhatsApp gebruikt diezelfde korte link met
+`#g=breedte,lengte,nauwkeurigheid,tijd` (ook bij lokaal openen).
+Positie en tijd staan in het URL-fragment: de verkortingsdienst krijgt alleen de
+vaste app-link, niet de coördinaten. De browser neemt het fragment mee naar de app.
+Een zelf gehoste kopie blijft rechtstreeks naar de eigen supporterpagina linken.
+Wie de link opent komt als Supporter in
 **Waar zijn ze?**; de positie wordt op de route gezet en met de tijd van het delen als
 waarneming **Gedeelde GPS-locatie** toegevoegd (eenmalig per tijdstip). Ligt de positie te ver
 van de route of voor de start, dan meldt de app dat en voegt niets toe.
 Eventuele locatietoestemming blijft nodig; de ontvanger kiezen en verzenden doe je in WhatsApp.
-Oude links met `wcc-gps` blijven werken. De korte link opent direct de supporterkaart;
+Oude links met `?g=` of `wcc-gps` blijven werken. De korte locatielink opent direct de supporterkaart;
 rol, onderdeel en standaardafstand hoeven niet meer in de URL.
 Het compacte WhatsApp-tekstbericht begint met **Update West Coast Challenge**,
 gevolgd door het echte tijdstip, de dichtstbijzijnde plaats, afgelegde kilometers,
@@ -315,7 +320,8 @@ zelf. Wissels worden niet automatisch geregistreerd.
   vermeldt twaalf KNRM-kuststations; de clinic-transcriptie zegt tien. Geen van
   beide somt ze allemaal op. De apps tonen daarom alleen de zes locaties die op
   de dag een rol hebben (start, verzorgingspost, overtocht, start halve, finish),
-  met het officiële KNRM-logo (met toestemming) op elke kaart.
+  met het officiële KNRM-logo (met toestemming) op elke kaart. De plaatsnaam
+  verschijnt alleen bij mouseover of aantikken, niet als permanent kaartlabel.
   Voorbereiden toont Hoek van Holland, Noordwijk, Sea You en Petten als aparte
   kaartjes in routevolgorde; IJmuiden en Den Helder krijgen het icoon op hun
   bestaande knelpunt. Onderweg toont KNRM-posten binnen 10 km tussen de opgangen,

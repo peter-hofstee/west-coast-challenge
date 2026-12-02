@@ -176,6 +176,7 @@ globalThis.WccShell = (() => {
     }
   }
   const publishedBase = "https://peter-hofstee.github.io/west-coast-challenge/";
+  const shortSupporterUrl = "https://is.gd/wccfanatiek";
   // The short GPS link implies the supporter view; older wcc-gps links remain supported.
   function sharedLocationUrl(position, at, courseId, base = location.href) {
     const { latitude, longitude, accuracy } = position;
@@ -183,8 +184,11 @@ globalThis.WccShell = (() => {
       !Number.isFinite(accuracy) || accuracy < 0 || !Number.isFinite(at)) throw new Error("Ongeldige GPS-positie.");
     const root = /^https?:$/.test(new URL(base).protocol) ? base : publishedBase;
     const url = new URL("supporter.html", root);
-    url.search = "?g=" + [Number(latitude.toFixed(5)), Number(longitude.toFixed(5)), Math.round(accuracy), Math.floor(at / 1000)].join(",");
-    if (courseId === "halve") url.search += "&wcc-course=halve";
+    const params = "g=" + [Number(latitude.toFixed(5)), Number(longitude.toFixed(5)), Math.round(accuracy), Math.floor(at / 1000)].join(",") +
+      (courseId === "halve" ? "&wcc-course=halve" : "");
+    // Fragments survive the redirect without sending coordinates to the shortener.
+    if (url.href === publishedBase + "supporter.html") return shortSupporterUrl + "#" + params;
+    url.search = "?" + params;
     return url.href;
   }
   function parseSharedLocation(value) {
@@ -320,6 +324,14 @@ globalThis.WccShell = (() => {
   }
   function init(id, menuId, toggleId) {
     if (!apps[id]) throw new Error("Onbekend WCC-onderdeel.");
+    const sharedUrl = new URL(location.href), fragment = new URLSearchParams(sharedUrl.hash.slice(1));
+    if (fragment.has("g")) {
+      sharedUrl.searchParams.set("g", fragment.get("g"));
+      sharedUrl.searchParams.delete("wcc-course");
+      if (fragment.has("wcc-course")) sharedUrl.searchParams.set("wcc-course", fragment.get("wcc-course"));
+      sharedUrl.hash = "";
+      history.replaceState(history.state, "", sharedUrl.href);
+    }
     const incoming = new URL(location.href).searchParams;
     const courseParam = incoming.get("wcc-course") ?? (incoming.has("g") ? "hele" : null);
     if (courseParam !== null) {
@@ -915,7 +927,7 @@ globalThis.WccShell = (() => {
     return L.marker(post.point, {
       icon: L.divIcon({ html: pin, className: "wcc-knrm-marker", iconSize: [48, 28], iconAnchor: [24, 14], popupAnchor: [0, -15] }),
       title: description, zIndexOffset: 500
-    }).bindTooltip(post.name.replace(/^KNRM /, ""), { permanent: true, direction: "left", offset: [-25, 0], className: "wcc-knrm-label" });
+    }).bindTooltip(post.name.replace(/^KNRM /, ""), { direction: "left", offset: [-25, 0], className: "wcc-knrm-label" });
   }
   function addZoneBoundary(layer, point) {
     L.marker(point, {

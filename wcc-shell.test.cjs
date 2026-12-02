@@ -38,7 +38,7 @@ function harness(values = {}, href = "file:///C:/wcc/strandknelpunten.html", now
   menu.querySelector = () => node();
   const context = {
     open() { assert.fail("Sharing must stay in the current tab"); },
-    URL, Event, HTMLDialogElement: class {}, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
+    URL, URLSearchParams, Event, HTMLDialogElement: class {}, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
     navigator: { userAgent: "Test browser", platform: "", maxTouchPoints: 0 },
     matchMedia: () => ({ matches: false }),
     addEventListener(type, handler) { windowEvents[type] = handler; },
@@ -123,7 +123,7 @@ test("one share click requests fresh GPS and opens WhatsApp with progress and a 
   assert.ok(text.includes("Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:\n"));
   assert.ok(text.slice(0, text.indexOf("https://")).length < 270);
   const link = new URL(text.slice(text.indexOf("https://")));
-  assert.equal(link.searchParams.get("g"), "52.1,4.5,10,1797066000");
+  assert.equal(new URLSearchParams(link.hash.slice(1)).get("g"), "52.1,4.5,10,1797066000");
   assert.equal((text.match(/https:\/\//g) || []).length, 1);
 });
 
@@ -157,7 +157,7 @@ test("before race day Onderweg shares the displayed position and time without re
   assert.ok(text.includes("Om 14:00"));
   assert.ok(text.includes("Verwachte finishtijd: ~21:30."));
   const link = new URL(text.slice(text.indexOf("https://")));
-  assert.equal(link.searchParams.get("g"), "52.1,4.5,0,1797080400");
+  assert.equal(new URLSearchParams(link.hash.slice(1)).get("g"), "52.1,4.5,0,1797080400");
 });
 
 test("before race day Home shares the time-slider route position instead of a cached Onderweg point", () => {
@@ -174,7 +174,7 @@ test("before race day Home shares the time-slider route position instead of a ca
   h.shareButton.onclick();
   const text = new URL(h.context.location.assigned).searchParams.get("text");
   const link = new URL(text.slice(text.indexOf("https://")));
-  assert.equal(link.searchParams.get("g"), "52.1,4.5,0,1797066000");
+  assert.equal(new URLSearchParams(link.hash.slice(1)).get("g"), "52.1,4.5,0,1797066000");
 });
 
 test("sharing reports denied GPS permission without opening WhatsApp", () => {
@@ -346,20 +346,23 @@ test("Onderweg opens a knelpunt in Voorbereiden once and strips it from the addr
   assert.equal(incoming.shell.takeRequestedSection(), null);
 });
 
-test("a shared GPS link opens Waar zijn ze? for supporters and round-trips the position and time", () => {
+test("a short GPS link preserves position, time and course across its redirect without sending them to the shortener", () => {
   const h = harness({}, "file:///C:/wcc/index.html");
   const at = Date.UTC(2026, 11, 12, 9, 30, 15, 900);
   const link = new URL(h.shell.sharedLocationUrl({ latitude: 52.123456, longitude: 4.5, accuracy: 12.4 }, at, "halve"));
-  assert.equal(link.origin + link.pathname, "https://peter-hofstee.github.io/west-coast-challenge/supporter.html");
-  assert.equal(link.searchParams.get("wcc-course"), "halve");
-  assert.ok(link.href.length < 135);
+  assert.equal(link.origin + link.pathname, "https://is.gd/wccfanatiek");
+  assert.equal(link.search, "", "the shortener only receives the static app alias");
+  const fragment = new URLSearchParams(link.hash.slice(1));
+  assert.equal(fragment.get("wcc-course"), "halve");
+  assert.ok(link.href.length < 85);
   assert.ok(!link.href.includes("%2C"));
-  const incoming = harness({}, link.href);
+  const incoming = harness({}, "https://peter-hofstee.github.io/west-coast-challenge/supporter.html" + link.hash);
   incoming.shell.init("supporter", "menu", "toggle");
   assert.equal(incoming.screen.hidden, true);
   assert.equal(incoming.storage.get("wcc-role-v1"), "supporter");
   assert.equal(incoming.shell.course().id, "halve");
-  const shared = h.shell.parseSharedLocation(link.searchParams.get("g"));
+  const shared = h.shell.parseSharedLocation(new URL(incoming.context.location.href).searchParams.get("g"));
+  assert.equal(new URL(incoming.context.location.href).hash, "");
   assert.deepEqual(Array.from(shared.point), [52.12346, 4.5]);
   assert.equal(shared.accuracy, 12);
   assert.equal(shared.at.toISOString(), "2026-12-12T09:30:15.000Z");
@@ -371,11 +374,29 @@ test("a shared GPS link opens Waar zijn ze? for supporters and round-trips the p
 test("short full-course GPS links override an old half-course preference", () => {
   const h = harness();
   const link = h.shell.sharedLocationUrl({ latitude: 52.1, longitude: 4.5, accuracy: 10 }, Date.UTC(2026, 11, 12, 9), "hele");
-  assert.ok(link.length < 110);
+  assert.ok(link.length < 70);
   const incoming = harness({ "wcc-course-v1": "halve" }, link);
   incoming.shell.init("supporter", "menu", "toggle");
   assert.equal(incoming.shell.course().id, "hele");
   assert.equal(incoming.storage.get("wcc-role-v1"), "supporter");
+});
+
+test("existing query-based shared links still open the full-course supporter view", () => {
+  const incoming = harness({ "wcc-course-v1": "halve" },
+    "https://peter-hofstee.github.io/west-coast-challenge/supporter.html?g=52.1,4.5,10,1797066000");
+  incoming.shell.init("supporter", "menu", "toggle");
+  assert.equal(incoming.screen.hidden, true);
+  assert.equal(incoming.shell.course().id, "hele");
+  assert.equal(incoming.storage.get("wcc-role-v1"), "supporter");
+});
+
+test("self-hosted apps keep sharing directly to their own supporter page", () => {
+  const h = harness();
+  const link = new URL(h.shell.sharedLocationUrl({ latitude: 52.1, longitude: 4.5, accuracy: 10 },
+    Date.UTC(2026, 11, 12, 9), "hele", "https://example.test/team/index.html"));
+  assert.equal(link.origin + link.pathname, "https://example.test/team/supporter.html");
+  assert.equal(link.searchParams.get("g"), "52.1,4.5,10,1797066000");
+  assert.equal(link.hash, "");
 });
 
 test("Waar ben ik? opens the supporter locations view", () => {

@@ -35,7 +35,7 @@ const body = `${header}
       <div id="map"></div>
       <p id="team-prediction" class="muted team-prediction" hidden aria-live="polite"></p>
       <div class="supporter-toolbar">
-        <button id="open-location-options" type="button">Kies tijd, plaats</button>
+        <button id="open-location-options" type="button">Waar kan ik ze zien?</button>
         <button id="use-location" class="supporter-action" type="button" aria-label="Mijn locatie" title="Mijn locatie">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
         </button>

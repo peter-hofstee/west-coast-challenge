@@ -132,7 +132,10 @@ Beide onderdelen tonen **Finish ~HH:mm** bij de kaart: geschatte aankomst op bas
 van de ingestelde starttijd en het teamtempo, zonder stops, bootwachttijd of omwegen.
 Bij aankomst op een andere dag staat de datum erbij.
 Het blok met de bewaarde wisselafspraak staat niet meer onder de kaart.
-De onderstaande beschrijving van menuacties documenteert de beschikbare functies.
+Het Onderweg-menu bevat alleen noodnummers, navigatie, het teamtempo en de
+doneerlink. De oude blokken voor positie/simulatie, volgende wissel, instellingen
+en wisselplan, strand vooruit, wissel kiezen, ontmoetingsplek en bronnen staan
+niet meer in dit menu. De onderliggende planner blijft de kaart en opgangen voeden.
 
 **Kaart** of **Luchtfoto** wordt lokaal onthouden en bij wisselen meegenomen.
 Alle kaarten starten standaard met **Kaart**. De eerder bewaarde kaartstand
@@ -211,7 +214,7 @@ volledige geslaagde ophaalronde worden de ingebouwde gegevens vervangen.
 Oudere exports bevatten geen voertuigspecifieke toegangstags. Die records worden
 op het OSM-type `parking` beoordeeld; verdere autotoegangschecks vereisen een
 geslaagde vernieuwing.
-Met **Kies tijd, plaats** kies je eerst uit verwachte loperposities
+Met **Waar kan ik ze zien?** kies je eerst uit verwachte loperposities
 voor verschillende tijdstippen. **Andere tijd…** toont een minutenveld (0–180);
 alleen **Anders… kies zelf een plaats** toont de plaatszoeker langs de route.
 Daarna kun je meerdere soorten faciliteiten aanzetten. Het routedeel wordt
@@ -253,7 +256,7 @@ verstreken.
 **Supporters** toont voorzieningen, parkeerplaatsen en strandopgangen in het
 gekozen routedeel. Bij het openen vraagt de browser om de actuele GPS-locatie; de
 kaart blijft gericht op de verwachte teampositie. Het locatie-icoon naast
-**Kies tijd, plaats** centreert de kaart desgewenst op jou. Zonder
+**Waar kan ik ze zien?** centreert de kaart desgewenst op jou. Zonder
 waarnemingen wordt de verwachte positie berekend vanaf de starttijd en het
 ingestelde tempo; met waarnemingen gebruikt de kaart de actuele teamschatting.
 Routes naar parkeerplaatsen openen met de auto; strandopgangen openen te voet.
@@ -263,7 +266,7 @@ het dichtst bij de route ligt blijft staan.
 Waarnemingen blijven alleen in de lokale browser opgeslagen en synchroniseren
 niet met andere supporters of apparaten. De eigen locatie wordt alleen opgehaald
 na de toestemmingsvraag bij het openen van **Supporters** of na een tik op
-het locatie-icoon **Mijn locatie**. Kies **Nu** onder **Kies tijd, plaats** om
+het locatie-icoon **Mijn locatie**. Kies **Nu** onder **Waar kan ik ze zien?** om
 terug te keren naar de teamschatting voor nu. Er is geen aparte knop **Bij het team**;
 één korte regel onder de kaart toont de geschatte tijd/route-km en eventuele
 hemelsbrede afstand tot jou, zonder extra alinea over de schattingsbasis.
@@ -304,8 +307,9 @@ Dit is geen automatische LiveTrack/Garmin-koppeling.
    bronvermelding staat los van de aanwijzing.
    Vast mul strand is rood, controletrajecten/hoogwatermarge oranje en
    parcoursomleggingen blauw. Zonder getijgegevens wordt geen groene indicatie gegeven.
-   GPS, tijdsinstellingen en uitgebreide plekinformatie staan in het menu.
-   **Simulatie-uitleg** toont daar de gebruikte tijd, verstreken duur, snelheid,
+   Het menu toont alleen navigatie, noodnummers, teamtempo en de doneerlink;
+   de oude uitgebreide plannerblokken zijn daar niet meer beschikbaar.
+   De onderliggende **Simulatie-uitleg** bevat de gebruikte tijd, verstreken duur, snelheid,
    routekilometer en plaats. Bij 11:24 en 10 km/u vanaf 04:30
    is dat 6 uur 54 minuten onderweg en route-km 69. **Ander simulatiepunt** kiest
    een willekeurig routepunt, minstens 100 meter van de huidige plek, met de

@@ -2320,22 +2320,17 @@ globalThis.WccShell = (() => {
 .tracker-search input { flex: 1; min-width: 0; }
 .tracker-search input::placeholder { color: var(--cp-text-muted); opacity: 1; }
 .tracking-basis { margin: -8px 0 12px; font-size: .9em; }
-.observation-open { width: 100%; margin-bottom: 12px; }
+.supporter-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; margin: 8px 0; }
+.supporter-toolbar button { min-height: 44px; }
+#focus-note:empty { display: none; }
+.team-prediction { margin: 8px 0; font-size: .85em; }
 .leaflet-container .wcc-position-label { box-sizing: border-box; max-width: min(125px, calc((100vw - 64px) / 2)); white-space: normal; overflow-wrap: anywhere; text-align: center; font-weight: 400; }
 .supporter-prediction-icon { border: 0; background: transparent; }
 .supporter-prediction-marker { box-sizing: border-box; display: grid; place-items: center; width: 32px; height: 32px; border: 3px solid #fff; border-radius: 50%; background: #7b1fa2; color: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.45); font: 700 21px/1 Arial, sans-serif; }
 .tracker-results { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
 .tracker-results button { width: 100%; text-align: left; }
-.tracker-summary { display: grid; gap: 2px; padding: 5px 8px; border-left: 3px solid var(--cp-accent); background: var(--cp-surface-soft); }
-.tracker-summary p { margin: 0; }
-.tracker-overview { grid-template-columns: minmax(0, 1.5fr) minmax(150px, 1fr); gap: 8px; padding: 0; border: 0; background: transparent; }
-.tracker-details, .tracker-finish { display: grid; align-content: center; gap: 3px; padding: 8px; border-radius: 6px; }
-.tracker-details { border: 1px solid var(--cp-border); background: var(--cp-surface-soft); }
-.tracker-finish { border: 2px solid var(--cp-accent); background: var(--cp-accent); color: var(--cp-accent-fg); }
-.tracker-finish .muted { color: inherit; opacity: .85; }
-.tracker-finish strong { font-size: clamp(1.05rem, 3vw, 1.35rem); }
 .tracker-search input { width: 100%; min-height: 44px; }
-.supporter-action { display: inline-flex; align-items: center; gap: 8px; }
+.supporter-action { display: grid; place-items: center; width: 44px; height: 44px; padding: 10px; }
 .supporter-action svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .supporter-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .supporter-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -2344,9 +2339,8 @@ globalThis.WccShell = (() => {
 .supporter-head { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; width: 100%; text-align: left; background: transparent; border: 0; padding: 0; color: inherit; }
 .supporter-head .muted { grid-column: 2; }
 .supporter-kind { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
-@media (max-width: 560px) { .tracker-overview { grid-template-columns: 1fr; } }
 </style>
-<meta name="wcc-version" content="9a8c75961b80">
+<meta name="wcc-version" content="47c635f3e845">
 </head>
 <body>
   <div id="startup-screen" role="region" aria-label="West Coast Challenge">
@@ -2420,19 +2414,13 @@ globalThis.WccShell = (() => {
     <p id="status" role="status" aria-live="polite"></p>
     <section class="panel" aria-label="Supporters">
       <h2 id="tracking-title">Supporters</h2>
-      <p id="tracking-basis" class="muted tracking-basis"></p>
+      <p id="tracking-basis" class="muted tracking-basis" aria-live="polite"></p>
       <div id="map"></div>
-      <p id="tracking-summary" class="muted" aria-live="polite"></p>
-      <p id="team-prediction" class="tracker-summary" hidden aria-live="polite"></p>
-      <button id="open-location-options" class="observation-open" type="button">Kies tijd, plaats en faciliteiten</button>
-      <div class="actions">
-        <button id="use-location" class="supporter-action" type="button" aria-label="Bij mijn locatie">
+      <p id="team-prediction" class="muted team-prediction" hidden aria-live="polite"></p>
+      <div class="supporter-toolbar">
+        <button id="open-location-options" type="button">Kies tijd, plaats</button>
+        <button id="use-location" class="supporter-action" type="button" aria-label="Mijn locatie" title="Mijn locatie">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-          <span>Bij mijn locatie</span>
-        </button>
-        <button id="use-time" class="supporter-action" type="button" aria-label="Bij het team">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span>Bij het team</span>
         </button>
       </div>
       <p id="focus-note" class="muted" role="status"></p>
@@ -3082,19 +3070,11 @@ globalThis.SupporterCore = (() => {
   function status(message, error = false) {
     $("status").textContent = message; $("status").classList.toggle("error", error);
   }
-  function setTrackingTitle(placeName) {
-    const title = placeName ? "Supporters · ~Bij " + placeName : "Supporters";
+  function setTrackingTitle(placeName, estimated = true) {
+    const title = placeName ? "Supporters · " + (estimated ? "~Bij " : "Bij ") + placeName : "Supporters";
     document.title = title + " - West Coast Challenge";
     document.querySelector("header h1").textContent = "WCC - " + title;
     $("tracking-title").textContent = title;
-  }
-  function trackingBasisText(prediction, speed) {
-    return prediction
-      ? "Voorspelling op basis van " + prediction.basis + " · " + formatSpeed(prediction.speed)
-      : "Schatting vanaf start " + clock(startTime()) + " · gemiddeld " + formatSpeed(speed);
-  }
-  function setTrackingBasis(prediction, speed) {
-    $("tracking-basis").textContent = trackingBasisText(prediction, speed);
   }
   function loadSettings() {
     for (const key of [storageKey, beachKey]) {
@@ -3131,6 +3111,10 @@ globalThis.SupporterCore = (() => {
     observations = next;
   }
   function arrival(item) {
+    if (latestPrediction) {
+      return new Date(latestPrediction.estimatedAt +
+        (item.projection.meters - latestPrediction.meters) * 3600 / latestPrediction.speed);
+    }
     return core.arrivalTime(item.projection.meters, startTime(), Number($("speed").value));
   }
   function popup(item) {
@@ -3331,8 +3315,10 @@ globalThis.SupporterCore = (() => {
         : expectedTeamMeters(now);
       const point = core.pointAt(route, meters);
       const nearest = core.nearestPlace(point, places);
-      setTrackingTitle(nearest.name);
-      setTrackingBasis(prediction, speed);
+      if (!latestMetrics.length) {
+        setTrackingTitle(nearest.name);
+        $("tracking-basis").textContent = "Nog geen update · schatting vanaf " + clock(start);
+      }
       const markerText = prediction
         ? text
         : elapsed < 0
@@ -3344,13 +3330,13 @@ globalThis.SupporterCore = (() => {
               " om " + clock(targetTime) + " · " + formatSpeed(speed) + " sinds de start.";
       const distanceText = herePosition ? " · " + km(core.distance(point, herePosition)) + " hemelsbreed van jou" : "";
       const predictedAt = prediction ? new Date(prediction.estimatedAt) : targetTime;
-      const leadText = forecastMinutes ? "over " + forecastMinutes + " min " : "";
-      $("team-prediction").textContent = "Geschatte teampositie " + leadText + "~Bij " + nearest.name +
-        " · km " + (meters / 1000).toFixed(1).replace(".", ",") + " · " + clock(predictedAt) + distanceText;
+      const leadText = forecastMinutes ? "over " + forecastMinutes + " min" : clock(predictedAt);
+      $("team-prediction").textContent = "Geschat " + leadText + " · km " +
+        (meters / 1000).toFixed(1).replace(".", ",") + distanceText;
       $("team-prediction").hidden = false;
-      if (focusTarget === "team" && herePosition && map.getSize().x && map.getSize().y) {
+      if (focusTarget === "team" && map.getSize().x && map.getSize().y) {
         const bounds = map.getBounds();
-        if (!bounds.contains(point) || !bounds.contains(herePosition)) focusMapOnTeam(meters);
+        if (!bounds.contains(point)) focusMapOnTeam(meters);
       }
       const icon = L.divIcon({
         className: "supporter-prediction-icon",
@@ -3373,32 +3359,26 @@ globalThis.SupporterCore = (() => {
     if (storageError) {
       latestMetrics = [];
       renderPrediction(null);
-      $("tracking-summary").textContent = "Waarnemingen konden niet worden gelezen: " + storageError.message;
+      $("tracking-basis").textContent = "Locatiegegevens onleesbaar";
+      status("Waarnemingen konden niet worden gelezen: " + storageError.message, true);
       return;
     }
     let metrics;
     try { metrics = sup.trackMetrics(observations, startTime(), route.total); }
-    catch (error) { latestMetrics = []; renderPrediction(null); $("tracking-summary").textContent = "Tempo of finish niet berekend: " + error.message; return; }
+    catch (error) { latestMetrics = []; renderPrediction(null); status("Tempo of finish niet berekend: " + error.message, true); return; }
     latestMetrics = metrics;
     const forecastAt = new Date(currentEventTime().instant.getTime() + forecastMinutes * 60000);
     renderPrediction(sup.predictLocation(metrics, forecastAt, route.total));
-    if (!metrics.length) {
-      $("tracking-summary").textContent = "";
-    } else {
+    if (metrics.length) {
       const latest = metrics.at(-1);
-      const summary = element("div", undefined, "tracker-summary tracker-overview");
-      const details = element("div", undefined, "tracker-details");
       const point = latest.point || core.pointAt(route, latest.meters);
       const nearest = core.nearestPlace(point, places);
-      details.append(element("p", "Laatste update om " + clock(new Date(latest.observedAt)) + " · bij " + nearest.name));
-      details.append(element("p", km(latest.meters) + " afgelegd · nog " + km(route.total - latest.meters)));
-      const finish = element("div", undefined, "tracker-finish");
-      finish.append(element("span", "Geschatte finish", "muted"));
-      finish.append(element("strong", latest.finishAt
+      setTrackingTitle(nearest.name, false);
+      const finish = latest.finishAt
         ? WccShell.arrivalText(latest.finishAt, startTime()).replace(/^Finish /, "")
-        : "Nog niet geschat"));
-      summary.append(details, finish);
-      $("tracking-summary").replaceChildren(summary);
+        : "onbekend";
+      $("tracking-basis").textContent = "Laatste update " + clock(new Date(latest.observedAt)) +
+        " · " + km(latest.meters) + " · nog " + km(route.total - latest.meters) + " · finish " + finish;
       L.circleMarker(point, {
         radius: 8, color: "#fff", weight: 2, fillColor: "#1565c0", fillOpacity: .95
       }).bindTooltip("Laatste update " + clock(new Date(latest.observedAt)))
@@ -3452,28 +3432,14 @@ globalThis.SupporterCore = (() => {
       : sup.expectedMeters(startTime(), targetTime, Number($("speed").value), route.total);
   }
   function focusMapOnTeam(meters) {
-    WccShell.focusRoutePosition(map, route, meters, herePosition ? [herePosition] : []);
+    WccShell.focusRoutePosition(map, route, meters);
   }
   function useTime(refreshPrediction = true) {
     try {
       focusTarget = "team";
       if (refreshPrediction) renderTracking();
-      const current = currentEventTime();
-      const start = startTime(), speed = Number($("speed").value);
-      const targetTime = new Date(current.instant.getTime() + forecastMinutes * 60000);
-      const elapsed = (targetTime.getTime() - start.getTime()) / 3600000;
-      const meters = expectedTeamMeters(current.instant);
-      const leadText = forecastMinutes ? "over " + forecastMinutes + " minuten " : "";
-      const note = latestPrediction
-        ? "Team vermoedelijk " + leadText + "rond km " + (meters / 1000).toFixed(1).replace(".", ",") +
-          " · " + formatSpeed(latestPrediction.speed) + " op basis van " + latestPrediction.basis + "."
-        : elapsed < 0 ? "De start is nog niet geweest; toont het begin van de route." :
-          current.simulated
-            ? "Op wedstrijddag om " + clock(targetTime) + " verwachten we het team rond km " +
-              (meters / 1000).toFixed(1).replace(".", ",") + " · " + formatSpeed(speed) + " sinds de start."
-            : "Team " + leadText + "rond km " + (meters / 1000).toFixed(1).replace(".", ",") +
-              " · " + formatSpeed(speed) + " sinds de start.";
-      chooseSegment(meters, note);
+      const meters = expectedTeamMeters();
+      chooseSegment(meters, "");
       focusMapOnTeam(meters);
     } catch (error) { status(error.message, true); }
   }
@@ -3500,8 +3466,8 @@ globalThis.SupporterCore = (() => {
             }).addTo(map);
           if (centerOnHere) {
             chooseSegment(projection.meters, projection.gap > 2000
-              ? "Je bent " + (projection.gap / 1000).toFixed(1).replace(".", ",") + " km van de route; toont het dichtstbijzijnde routedeel."
-              : "Je bent bij km " + (projection.meters / 1000).toFixed(1).replace(".", ",") + " van de route.");
+              ? km(projection.gap) + " van de route"
+              : "Jouw locatie · km " + (projection.meters / 1000).toFixed(1).replace(".", ","));
           }
           renderTracking();
           if (centerOnHere) map.setView(here, Math.max(map.getZoom(), 14));
@@ -3530,7 +3496,6 @@ globalThis.SupporterCore = (() => {
     catch (error) { storageError = error; observations = []; status("Waarnemingen niet geladen: " + error.message, true); }
     const sharedNotice = importSharedLocation();
     $("use-location").onclick = () => useLocation();
-    $("use-time").onclick = () => { forecastMinutes = 0; useTime(); };
     $("open-location-options").onclick = openLocationOptions;
     $("location-options-form").onsubmit = applyLocationOptions;
     $("expected-place").onchange = updateLocationOptionsFields;

@@ -31,19 +31,13 @@ const body = `${header}
     <p id="status" role="status" aria-live="polite"></p>
     <section class="panel" aria-label="Supporters">
       <h2 id="tracking-title">Supporters</h2>
-      <p id="tracking-basis" class="muted tracking-basis"></p>
+      <p id="tracking-basis" class="muted tracking-basis" aria-live="polite"></p>
       <div id="map"></div>
-      <p id="tracking-summary" class="muted" aria-live="polite"></p>
-      <p id="team-prediction" class="tracker-summary" hidden aria-live="polite"></p>
-      <button id="open-location-options" class="observation-open" type="button">Kies tijd, plaats en faciliteiten</button>
-      <div class="actions">
-        <button id="use-location" class="supporter-action" type="button" aria-label="Bij mijn locatie">
+      <p id="team-prediction" class="muted team-prediction" hidden aria-live="polite"></p>
+      <div class="supporter-toolbar">
+        <button id="open-location-options" type="button">Kies tijd, plaats</button>
+        <button id="use-location" class="supporter-action" type="button" aria-label="Mijn locatie" title="Mijn locatie">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-          <span>Bij mijn locatie</span>
-        </button>
-        <button id="use-time" class="supporter-action" type="button" aria-label="Bij het team">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span>Bij het team</span>
         </button>
       </div>
       <p id="focus-note" class="muted" role="status"></p>
@@ -126,22 +120,17 @@ const style = `<style id="supporter-style">
 .tracker-search input { flex: 1; min-width: 0; }
 .tracker-search input::placeholder { color: var(--cp-text-muted); opacity: 1; }
 .tracking-basis { margin: -8px 0 12px; font-size: .9em; }
-.observation-open { width: 100%; margin-bottom: 12px; }
+.supporter-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; margin: 8px 0; }
+.supporter-toolbar button { min-height: 44px; }
+#focus-note:empty { display: none; }
+.team-prediction { margin: 8px 0; font-size: .85em; }
 .leaflet-container .wcc-position-label { box-sizing: border-box; max-width: min(125px, calc((100vw - 64px) / 2)); white-space: normal; overflow-wrap: anywhere; text-align: center; font-weight: 400; }
 .supporter-prediction-icon { border: 0; background: transparent; }
 .supporter-prediction-marker { box-sizing: border-box; display: grid; place-items: center; width: 32px; height: 32px; border: 3px solid #fff; border-radius: 50%; background: #7b1fa2; color: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.45); font: 700 21px/1 Arial, sans-serif; }
 .tracker-results { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
 .tracker-results button { width: 100%; text-align: left; }
-.tracker-summary { display: grid; gap: 2px; padding: 5px 8px; border-left: 3px solid var(--cp-accent); background: var(--cp-surface-soft); }
-.tracker-summary p { margin: 0; }
-.tracker-overview { grid-template-columns: minmax(0, 1.5fr) minmax(150px, 1fr); gap: 8px; padding: 0; border: 0; background: transparent; }
-.tracker-details, .tracker-finish { display: grid; align-content: center; gap: 3px; padding: 8px; border-radius: 6px; }
-.tracker-details { border: 1px solid var(--cp-border); background: var(--cp-surface-soft); }
-.tracker-finish { border: 2px solid var(--cp-accent); background: var(--cp-accent); color: var(--cp-accent-fg); }
-.tracker-finish .muted { color: inherit; opacity: .85; }
-.tracker-finish strong { font-size: clamp(1.05rem, 3vw, 1.35rem); }
 .tracker-search input { width: 100%; min-height: 44px; }
-.supporter-action { display: inline-flex; align-items: center; gap: 8px; }
+.supporter-action { display: grid; place-items: center; width: 44px; height: 44px; padding: 10px; }
 .supporter-action svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .supporter-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .supporter-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -150,7 +139,6 @@ const style = `<style id="supporter-style">
 .supporter-head { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; width: 100%; text-align: left; background: transparent; border: 0; padding: 0; color: inherit; }
 .supporter-head .muted { grid-column: 2; }
 .supporter-kind { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
-@media (max-width: 560px) { .tracker-overview { grid-template-columns: 1fr; } }
 </style>
 `;
 const page = prefix.replace("</head>", style + "</head>") + body;

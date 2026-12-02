@@ -166,7 +166,7 @@ function supporterAppHarness(stored = [], href = "https://example.test/supporter
         const map = {
           id, layers: [], attributionControl: { addAttribution() {} },
           getSize: () => ({ x: 400, y: 600 }), getZoom: () => 12,
-          getBounds: () => ({ contains: () => true }), latLngToContainerPoint: () => ({ x: 200, y: 300 }),
+          getBounds: () => ({ contains: point => point[1] === 4 }), latLngToContainerPoint: () => ({ x: 200, y: 300 }),
           fitBounds() {}, setView(point) { this.center = point; }, invalidateSize() {}
         };
         maps.push(map); return map;
@@ -195,18 +195,23 @@ test("one supporter map shows only the latest received point alongside the estim
   assert.deepEqual(Array.from(h.groups[2].layers[0].point), [52.3, 4]);
   assert.equal(h.groups[1].layers.length, 1, "one estimated marker, not a second tracking-map copy");
   assert.deepEqual(Array.from(h.groups[1].layers[0].point), [52.4, 4], "older points still inform the last-segment pace");
-  assert.match(h.elements["tracking-summary"].textContent, /Laatste update om 07:30/);
-  assert.match(h.elements["tracking-summary"].textContent, /nog 70,0 km/);
-  assert.match(h.elements["team-prediction"].textContent, /Geschatte teampositie/);
+  assert.match(h.elements["tracking-basis"].textContent, /Laatste update 07:30/);
+  assert.match(h.elements["tracking-basis"].textContent, /nog 70,0 km/);
+  assert.match(h.elements["tracking-basis"].textContent, /finish /);
+  assert.match(h.elements["team-prediction"].textContent, /^Geschat 08:30 · km 40,0/);
+  assert.equal(h.elements["tracking-summary"], undefined, "the last update is not repeated below the map");
+  assert.equal(h.elements["use-time"], undefined);
+  assert.equal(h.elements["focus-note"].textContent, "", "no duplicated prediction paragraph");
   assert.equal(h.gpsRequests, 1);
   assert.match(h.maps[0].layers.at(-1).tooltip.textContent, /Jij bent hier/);
   assert.equal(h.groups[0].layers.length, 1, "parking ahead is shown on the same map");
   assert.equal(h.elements["reset-observations"].hidden, true);
+  assert.ok(h.focused.every(focus => !focus.extra?.length), "a supporter outside the map never expands the team frame");
   assert.equal(new URL(h.context.location.href).searchParams.has("wcc-view"), false);
   assert.equal(JSON.parse(h.storage.get("wcc-route-observations-v1")).length, 2);
   h.elements["use-location"].onclick();
   assert.deepEqual(Array.from(h.maps[0].center), [52.38, 4.01]);
-  h.elements["use-time"].onclick();
+  h.events["wcc-time-change"][0]();
   assert.equal(h.focused.at(-1).meters, 40000);
 });
 
@@ -216,8 +221,8 @@ test("new shared locations replace the visible point but keep earlier observatio
   assert.equal(JSON.parse(h.storage.get("wcc-route-observations-v1")).length, 3);
   assert.equal(h.groups[2].layers.length, 1);
   assert.deepEqual(Array.from(h.groups[2].layers[0].point), [52.36, 4]);
-  assert.match(h.elements["tracking-summary"].textContent, /Laatste update om 08:00/);
-  assert.match(h.elements["tracking-summary"].textContent, /nog 64,0 km/);
+  assert.match(h.elements["tracking-basis"].textContent, /Laatste update 08:00/);
+  assert.match(h.elements["tracking-basis"].textContent, /nog 64,0 km/);
   assert.equal(new URL(h.context.location.href).searchParams.has("g"), false);
 });
 
@@ -225,6 +230,14 @@ test("the combined supporter map remains usable when own GPS permission is denie
   const h = supporterAppHarness([], "https://example.test/supporter.html", "Geweigerd");
   assert.equal(h.groups[1].layers.length, 1, "estimated team position is still visible");
   assert.match(h.elements.status.textContent, /Locatie niet beschikbaar: Geweigerd/);
+});
+
+test("facility passage times use the same observed pace as the team marker", () => {
+  const h = supporterAppHarness([
+    { id: "first", name: "Eerste", meters: 24000, observedAt: "2026-12-12T05:30:00Z" },
+    { id: "second", name: "Laatste", meters: 32000, observedAt: "2026-12-12T06:30:00Z" }
+  ]);
+  assert.match(h.elements.list.textContent, /team ± 08:37/);
 });
 
 const start = new Date("2026-12-12T03:30:00Z");

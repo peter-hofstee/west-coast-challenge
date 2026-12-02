@@ -138,13 +138,13 @@ De onderstaande beschrijving van menuacties documenteert de beschikbare functies
 Alle kaarten starten standaard met **Kaart**. De eerder bewaarde kaartstand
 wordt eenmalig gereset naar de gewone kaart. Via de kaartlagenknop kun je
 **Luchtfoto** kiezen; die keuze wordt daarna weer onthouden.
-De twee supporterkaarten wisselen samen van kaartlaag.
 Iedere kaart heeft rechtsboven een knop met hoekpijlen: **Vergroot kaart** vult
 het scherm, **Verklein kaart** herstelt de gewone weergave. Ook Escape sluit de
 grote kaart. Dit werkt zonder de native fullscreen-API, ook op iPhone/iPad.
 Bij openen of opnieuw richten staat de loper-markering linksonder, met maximaal
-8 km route vooruit in beeld. Bij **Supporters** blijft ook jouw GPS-punt zichtbaar;
-de kaart zoomt zo nodig verder uit, zonder de lopers te centreren.
+8 km route vooruit in beeld. Bij **Supporters** blijft de kaart bij het team;
+jouw GPS-punt staat erop maar een verre eigen locatie dwingt niet tot uitzoomen.
+Met het locatie-icoon centreer je desgewenst op jezelf.
 Bij rechtstreeks geopende HTML-bestanden kan iedere pagina eigen browseropslag
 hebben. Daarom wordt de kaartkeuze bij het wisselen kort via de URL overgedragen
 en daarna uit de URL verwijderd. Onafhankelijk geopende tabs synchroniseren niet
@@ -178,17 +178,20 @@ worden ingesteld met `?scoutTheme=light` of `?scoutTheme=dark`.
 
 De supporter-startpagina biedt één scherm **Supporters** met één kaart voor de
 laatste ontvangen teamlocatie, de geschatte teampositie en jouw eigen locatie.
-De laatste update wordt met tijdstip, plaats, afgelegde en resterende afstand en
-geschatte finish getoond. Alleen het nieuwste ontvangen punt staat op de kaart;
+De titel noemt de plaats van de laatste ontvangen locatie; één compacte regel
+eronder toont het laatste tijdstip, afgelegde en resterende afstand en geschatte
+finish. Die gegevens worden niet nog eens onder de kaart herhaald.
+Alleen het nieuwste ontvangen punt staat op de kaart;
 oudere punten blijven onzichtbaar bewaard voor de tempoberekening. Er is geen
 zichtbare geschiedenis, verwijderknop per punt of gewone resetknop. Alleen bij
 onleesbare opslag verschijnt onder Instellingen een herstelknop om die opslag te wissen.
 Oude links met `wcc-view=me` of `wcc-view=they` openen hetzelfde gecombineerde scherm.
-De kaart richt zich bij openen op het team op het huidige tijdstip; jouw GPS-punt
-blijft ook zichtbaar. Zonder waarnemingen wordt de positie vanaf de starttijd en
+De kaart richt zich bij openen op het team op het huidige tijdstip. Jouw GPS-punt
+wordt op dezelfde kaart gezet, zonder een verre locatie in de uitsnede te dwingen.
+Zonder waarnemingen wordt de positie vanaf de starttijd en
 het ingestelde tempo geschat, standaard 10 km/u. Tijdvelden gebruiken overal de
-24-uursnotatie (`16:03`). De kop noemt de dichtstbijzijnde plaats bij de geschatte
-teampositie; de kleinere regel eronder noemt de schattingsbasis.
+24-uursnotatie (`16:03`). Zonder ontvangen locatie noemt de kop de geschatte plaats
+met `~` en vermeldt de regel eronder dat er nog geen update is.
 Standaard zijn alleen parkeerplaatsen ingeschakeld.
 Parkeren betreft autoparkeerplaatsen volgens OSM. Plekken met een bekend verbod voor
 auto's, beperkte toegang (prive, klanten of vergunning), uitsluitend fiets- of
@@ -205,18 +208,21 @@ volledige geslaagde ophaalronde worden de ingebouwde gegevens vervangen.
 Oudere exports bevatten geen voertuigspecifieke toegangstags. Die records worden
 op het OSM-type `parking` beoordeeld; verdere autotoegangschecks vereisen een
 geslaagde vernieuwing.
-Met **Kies tijd, plaats en faciliteiten** kies je eerst uit verwachte loperposities
+Met **Kies tijd, plaats** kies je eerst uit verwachte loperposities
 voor verschillende tijdstippen. **Andere tijd…** toont een minutenveld (0–180);
 alleen **Anders… kies zelf een plaats** toont de plaatszoeker langs de route.
 Daarna kun je meerdere soorten faciliteiten aanzetten. Het routedeel wordt
 automatisch bepaald; de dialoog bevat geen routedeel- of openingstijdenfilter.
 De lijst en kaart tonen alleen faciliteiten vanaf de gekozen verwachte loperspositie.
+Passagetijden bij die plekken gebruiken hetzelfde waargenomen tempo als de
+teamschatting; zonder waarnemingen gebruiken ze het ingestelde tempo.
 Bij een handmatig gekozen plaats worden plekken achter de huidige geschatte
 loperspositie uitgesloten. Dit filter wordt met de schatting bijgewerkt.
 De OSM-bronvermelding staat compact bij de kaart, niet in een aparte tekstbalk.
 Na het ophalen van je GPS toont de kaart ook de verwachte
 loperspositie, met de hemelsbrede afstand tussen jou en het team. De kop noemt
-de dichtstbijzijnde plaats voor de geschatte teampositie. De kaart toont je eigen
+de dichtstbijzijnde plaats voor de laatste ontvangen teampositie, of de schatting
+als er nog geen ontvangen punt is. De kaart toont je eigen
 positie als **Jij bent hier** en de ontvangen locatie als **Laatste update**.
 De geschatte loperspositie staat met een vraagteken op de kaart; vóór
 de wedstrijddag gebruikt de voorspelling de huidige lokale kloktijd op de
@@ -232,8 +238,8 @@ verstreken.
 
 **Supporters** toont voorzieningen, parkeerplaatsen en strandopgangen in het
 gekozen routedeel. Bij het openen vraagt de browser om de actuele GPS-locatie; de
-kaart blijft gericht op de verwachte teampositie en toont daarnaast je eigen
-locatie. **Bij mijn locatie** centreert de kaart desgewenst op jou. Zonder
+kaart blijft gericht op de verwachte teampositie. Het locatie-icoon naast
+**Kies tijd, plaats** centreert de kaart desgewenst op jou. Zonder
 waarnemingen wordt de verwachte positie berekend vanaf de starttijd en het
 ingestelde tempo; met waarnemingen gebruikt de kaart de actuele teamschatting.
 Routes naar parkeerplaatsen openen met de auto; strandopgangen openen te voet.
@@ -243,7 +249,10 @@ het dichtst bij de route ligt blijft staan.
 Waarnemingen blijven alleen in de lokale browser opgeslagen en synchroniseren
 niet met andere supporters of apparaten. De eigen locatie wordt alleen opgehaald
 na de toestemmingsvraag bij het openen van **Supporters** of na een tik op
-**Bij mijn locatie**. **Bij het team** keert terug naar de schatting voor nu.
+het locatie-icoon **Mijn locatie**. Kies **Nu** onder **Kies tijd, plaats** om
+terug te keren naar de teamschatting voor nu. Er is geen aparte knop **Bij het team**;
+één korte regel onder de kaart toont de geschatte tijd/route-km en eventuele
+hemelsbrede afstand tot jou, zonder extra alinea over de schattingsbasis.
 Dit is geen automatische LiveTrack/Garmin-koppeling.
 
 ## Voor de fietser

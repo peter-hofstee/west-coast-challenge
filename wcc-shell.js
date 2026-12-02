@@ -176,7 +176,7 @@ globalThis.WccShell = (() => {
     }
   }
   const publishedBase = "https://peter-hofstee.github.io/west-coast-challenge/";
-  const shortSupporterUrl = "https://is.gd/wccfanatiek";
+  const shortSupporterUrl = "https://is.gd/wcc26";
   // The short GPS link implies the supporter view; older wcc-gps links remain supported.
   function sharedLocationUrl(position, at, courseId, base = location.href) {
     const { latitude, longitude, accuracy } = position;

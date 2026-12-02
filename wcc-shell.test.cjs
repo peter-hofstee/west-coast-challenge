@@ -350,7 +350,7 @@ test("a short GPS link preserves position, time and course across its redirect w
   const h = harness({}, "file:///C:/wcc/index.html");
   const at = Date.UTC(2026, 11, 12, 9, 30, 15, 900);
   const link = new URL(h.shell.sharedLocationUrl({ latitude: 52.123456, longitude: 4.5, accuracy: 12.4 }, at, "halve"));
-  assert.equal(link.origin + link.pathname, "https://is.gd/wccfanatiek");
+  assert.equal(link.origin + link.pathname, "https://is.gd/wcc26");
   assert.equal(link.search, "", "the shortener only receives the static app alias");
   const fragment = new URLSearchParams(link.hash.slice(1));
   assert.equal(fragment.get("wcc-course"), "halve");

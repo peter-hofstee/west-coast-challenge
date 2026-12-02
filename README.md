@@ -47,7 +47,7 @@ de getoonde **Onze positie** met het bijbehorende tijdstip; de home deelt het ro
 van de tijdbalk en teamsnelheid. Vanaf wedstrijddag haalt de app de huidige GPS-positie op
 en opent WhatsApp in hetzelfde tabblad, zonder pop-up of extra tabblad.
 Bij een GPS-fout blijft de app staan en wordt de fout gemeld.
-De vaste korte app-link is **https://is.gd/wccfanatiek** en verwijst naar de
+De vaste korte app-link is **https://is.gd/wcc26** en verwijst naar de
 gepubliceerde supporterpagina. WhatsApp gebruikt diezelfde korte link met
 `#g=breedte,lengte,nauwkeurigheid,tijd` (ook bij lokaal openen).
 Positie en tijd staan in het URL-fragment: de verkortingsdienst krijgt alleen de

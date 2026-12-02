@@ -117,17 +117,34 @@ test("one share click requests fresh GPS and opens WhatsApp with progress and a 
   assert.equal(whatsapp.origin, "https://api.whatsapp.com");
   assert.equal(whatsapp.pathname, "/send");
   const text = whatsapp.searchParams.get("text");
-  assert.ok(text.startsWith("🏃 De West Coast Challenge: om 10:00 zijn we bij Noordwijk."));
-  assert.ok(text.includes("We hebben 25,0 km afgelegd, nog 75,0 km te gaan. Verwachte finishtijd: ~17:30."));
+  assert.ok(text.startsWith("🏃 De West Coast Challenge: om 10:00 zijn/waren we bij Noordwijk."));
+  assert.ok(text.includes("We hebben 25 km afgelegd, nog 75 km te gaan. Verwachte finishtijd: ~17:30."));
   const paragraphs = text.split("\n\n");
   assert.equal(paragraphs.length, 3);
   assert.ok(paragraphs[0].startsWith("🏃 De West Coast Challenge:"));
-  assert.ok(paragraphs[1].startsWith("We hebben 25,0 km"));
-  assert.ok(paragraphs[2].startsWith("📣 Kom je ons aanmoedigen? Zoek een ontmoetingsplek in de app:\n"));
+  assert.ok(paragraphs[1].startsWith("We hebben 25 km"));
+  assert.ok(paragraphs[2].startsWith("📣 Kom je ons aanmoedigen? Vind ons op:\n"));
   assert.ok(text.slice(0, text.indexOf("https://")).length < 400);
   const link = new URL(text.slice(text.indexOf("https://")));
   assert.equal(new URLSearchParams(link.hash.slice(1)).get("g"), "52.1,4.5,10,1797066000");
   assert.equal((text.match(/https:\/\//g) || []).length, 1);
+});
+
+test("shared kilometers round to whole numbers without rounding the finish calculation", () => {
+  for (const [meters, covered, remaining, finish] of [
+    [25400, 25, 75, "17:27"],
+    [25600, 26, 74, "17:26"]
+  ]) {
+    const h = sharingHarness();
+    h.context.RoutePlanner.project = () => ({ meters, gap: 20 });
+    h.context.navigator.geolocation = {
+      getCurrentPosition(success) { success({ coords: { latitude: 52.1, longitude: 4.5, accuracy: 10 } }); }
+    };
+    h.shell.init("supporter", "menu", "toggle");
+    h.shareButton.onclick();
+    const text = new URL(h.context.location.assigned).searchParams.get("text");
+    assert.ok(text.includes(`We hebben ${covered} km afgelegd, nog ${remaining} km te gaan. Verwachte finishtijd: ~${finish}.`));
+  }
 });
 
 test("sharing adds encouragement matching route progress and the planned team pace", () => {
@@ -198,8 +215,8 @@ test("off-route GPS shares distances from the start and to the finish as straigh
   h.shell.init("supporter", "menu", "toggle");
   h.shareButton.onclick();
   const text = new URL(h.context.location.assigned).searchParams.get("text");
-  assert.ok(text.includes("Vanaf de start: 60,0 km hemelsbreed. Nog tot de finish: 110,0 km hemelsbreed."));
-  assert.ok(text.includes("in de app:\nhttps://"));
+  assert.ok(text.includes("Vanaf de start: 60 km hemelsbreed. Nog tot de finish: 110 km hemelsbreed."));
+  assert.ok(text.includes("Vind ons op:\nhttps://"));
   assert.ok(!text.includes("afgelegd"));
   assert.ok(text.includes("Verwachte finishtijd: ~21:00 (op basis van hemelsbrede afstand)."));
   assert.equal(text.split("\n\n").length, 3);
